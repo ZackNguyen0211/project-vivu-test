@@ -28,53 +28,132 @@ SePay, VietQR, MoMo, payment webhooks, and online QR payment flows are not part 
 
 ## Project tree
 
-```text
-.
-|-- public/
-|-- src/
-|   |-- app/
-|   |   |-- (customer)/
-|   |   |   |-- bookings/
-|   |   |   |-- checkout/
-|   |   |   |-- me/bookings/
-|   |   |   |-- search/
-|   |   |   |-- trips/[tripId]/seats/
-|   |   |   |-- login/
-|   |   |   `-- partner/register/
-|   |   |-- admin/
-|   |   |-- operator/
-|   |   |   `-- seat-manifest/
-|   |   `-- api/
-|   |       |-- auth/callback/
-|   |       |-- bookings/create/
-|   |       `-- operator/bookings/
-|   |           |-- confirm/
-|   |           `-- reject/
-|   |-- components/
-|   |   |-- checkout/
-|   |   |-- home/
-|   |   |-- layout/
-|   |   |-- my-bookings/
-|   |   |-- operator/
-|   |   |-- search/
-|   |   |-- seats/
-|   |   `-- ticket/
-|   |-- lib/supabase/
-|   |-- services/
-|   `-- types/
-|-- supabase/
-|   |-- migrations/
-|   |   |-- 202611200001_core_schema.sql
-|   |   |-- 202611200002_auth_partner.sql
-|   |   `-- 202611200003_cash_booking.sql
-|   `-- seed.sql
-|-- AGENTS.md
-|-- .env.example
-|-- Document for ViVuCoach.md
-|-- package.json
-|-- README.md
-|-- TEAM_CONTRIBUTION_PLAN.md
-`-- pnpm-lock.yaml
+```
+project-vivu-test
+├─ .env.example
+├─ .gitattributes
+├─ .github
+│  └─ instructions
+│     └─ new-page.instructions.md
+├─ .gitignore
+├─ AGENTS.md
+├─ Document for ViVuCoach.md
+├─ eslint.config.mjs
+├─ next-env.d.ts
+├─ next.config.ts
+├─ package.json
+├─ pnpm-lock.yaml
+├─ pnpm-workspace.yaml
+├─ README.md
+├─ src
+│  ├─ app
+│  │  ├─ (customer)
+│  │  │  ├─ bookings
+│  │  │  │  ├─ lookup
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  └─ [code]
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ checkout
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ login
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ me
+│  │  │  │  └─ bookings
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ partner
+│  │  │  │  └─ register
+│  │  │  │     └─ page.tsx
+│  │  │  ├─ search
+│  │  │  │  └─ page.tsx
+│  │  │  └─ trips
+│  │  │     └─ [tripId]
+│  │  │        └─ seats
+│  │  │           └─ page.tsx
+│  │  ├─ 403
+│  │  │  └─ page.tsx
+│  │  ├─ admin
+│  │  │  ├─ dashboard
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  └─ reconciliation
+│  │  │     └─ page.tsx
+│  │  ├─ api
+│  │  │  ├─ auth
+│  │  │  │  └─ callback
+│  │  │  │     └─ route.ts
+│  │  │  ├─ bookings
+│  │  │  │  └─ create
+│  │  │  │     └─ route.ts
+│  │  │  └─ operator
+│  │  │  │  └─ bookings
+│  │  │  │     ├─ confirm
+│  │  │  │     │  └─ route.ts
+│  │  │  │     └─ reject
+│  │  │  │        └─ route.ts
+│  │  ├─ globals.css
+│  │  ├─ layout.tsx
+│  │  └─ operator
+│  │     ├─ layout.tsx
+│  │     ├─ seat-manifest
+│  │     │  └─ page.tsx
+│  │     └─ trips
+│  │        └─ page.tsx
+│  ├─ components
+│  │  ├─ checkout
+│  │  │  └─ CheckoutPaymentClient.tsx
+│  │  ├─ home
+│  │  │  ├─ HeroSearchSection.tsx
+│  │  │  ├─ PopularRoutesSection.tsx
+│  │  │  ├─ TestimonialsAndCta.tsx
+│  │  │  ├─ ValuePropsSection.tsx
+│  │  │  └─ VerifiedOperatorsSection.tsx
+│  │  ├─ layout
+│  │  │  ├─ BookingStepHeader.tsx
+│  │  │  ├─ BookingStepProgress.tsx
+│  │  │  ├─ CustomerFooter.tsx
+│  │  │  ├─ CustomerHeader.tsx
+│  │  │  └─ PortalShell.tsx
+│  │  ├─ my-bookings
+│  │  │  └─ MyBookingsClient.tsx
+│  │  ├─ operator
+│  │  │  ├─ OperatorTripsClient.tsx
+│  │  │  └─ SeatManifestClient.tsx
+│  │  ├─ partner
+│  │  │  └─ PartnerRegistrationClient.tsx
+│  │  ├─ search
+│  │  │  └─ SearchScheduleClient.tsx
+│  │  ├─ seats
+│  │  │  └─ SeatSelectionClient.tsx
+│  │  └─ ticket
+│  │     ├─ ElectronicTicketClient.tsx
+│  │     └─ TicketLookupClient.tsx
+│  ├─ lib
+│  │  └─ supabase
+│  │     ├─ admin.ts
+│  │     ├─ client.ts
+│  │     ├─ config.ts
+│  │     └─ server.ts
+│  ├─ proxy.ts
+│  ├─ services
+│  │  ├─ admin.service.ts
+│  │  ├─ booking.service.ts
+│  │  ├─ home.service.ts
+│  │  └─ operator.service.ts
+│  └─ types
+│     ├─ booking.ts
+│     ├─ home.ts
+│     └─ portal.ts
+├─ supabase
+│  ├─ migrations
+│  │  ├─ 202611200001_core_schema.sql
+│  │  ├─ 202611200002_auth_partner.sql
+│  │  └─ 202611200003_cash_booking.sql
+│  └─ seed.sql
+├─ TEAM_CONTRIBUTION_PLAN.md
+└─ tsconfig.json
+
 ```
 
 ## Supabase SQL files
@@ -173,3 +252,4 @@ pnpm build
 - Never add `SUPABASE_SERVICE_ROLE_KEY` to browser or `NEXT_PUBLIC_` variables.
 - Operator confirmation and rejection RPC functions verify the authenticated user's `OPERATOR` role and assigned operator.
 - Row Level Security policies restrict ticket access to the account owner or matching customer email.
+

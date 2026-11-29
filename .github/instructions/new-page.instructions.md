@@ -6,7 +6,7 @@ applyTo: "src/app/**/page.tsx"
 
 ## Quy tắc bắt buộc
 - Khi tạo hoặc sửa `page.tsx`, PHẢI dùng đúng layout của route group tương ứng: `(customer)`, `admin` hoặc `operator`.
-- Tái sử dụng `PortalShell`, `TmsDashboardShell`, `CustomerHeader` hoặc `CustomerFooter`; tuyệt đối không tự tạo Header/Footer mới.
+- Tái sử dụng `PortalShell`, `CustomerHeader` hoặc `CustomerFooter`; tuyệt đối không tự tạo Header/Footer mới.
 - Không quét lại toàn bộ `src/`; chỉ đọc props chi tiết của component được sử dụng.
 - Tách tương tác client sang `*Client.tsx` trong `src/components/<feature>/`.
 - `page.tsx` là Server Component; lấy dữ liệu qua `src/services/`.
@@ -26,7 +26,6 @@ applyTo: "src/app/**/page.tsx"
 | `@/components/layout/BookingStepHeader` | `{ currentStep: 1\|2\|3\|4, routeTitle?, dateLabel? }` |
 | `@/components/layout/BookingStepProgress` | `{ currentStep: 1\|2\|3\|4 }` |
 | `@/components/layout/PortalShell` | `{ roleTitle, roleSubtitle, navItems: NavItem[], children }` |
-| `@/components/layout/TmsDashboardShell` | `{ children }`; shell dashboard legacy |
 
 ## Feature components
 | Import | Props / chức năng |
@@ -56,7 +55,7 @@ applyTo: "src/app/**/page.tsx"
 - Supabase: `@/lib/supabase/client`, `server`, `admin`, `config`.
 - Payment: thanh toán tiền mặt; nhà xe xác nhận/từ chối tại `/api/operator/bookings/confirm` và `/api/operator/bookings/reject`.
 - Routing: `src/proxy.ts` export `proxy(request)` và `config`.
-- Types: `@/types/home`, `booking`, `portal`, `tms`.
+- Types: `@/types/home`, `booking`, `portal`.
 
 ## Design Tokens
 - Font: `Plus Jakarta Sans` cho `font-display`; `Inter` cho `font-sans`.

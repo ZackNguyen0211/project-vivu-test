@@ -199,7 +199,7 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 | Search, seat selection, and booking | `src/services/booking.service.ts`, `src/types/booking.ts`, `src/app/api/bookings/create/route.ts` |
 | Cash payment confirmation | `src/components/checkout/CheckoutPaymentClient.tsx`, operator booking confirmation/rejection APIs |
 | Ticket lookup and account tickets | `src/app/(customer)/bookings/`, `src/components/ticket/`, `src/components/my-bookings/` |
-| Operator portal | `src/services/operator.service.ts`, `src/types/portal.ts`, `src/types/tms.ts`, `src/components/operator/` |
+| Operator portal | `src/services/operator.service.ts`, `src/types/portal.ts`, `src/components/operator/` |
 | Admin dashboard and reconciliation | `src/services/admin.service.ts`, `src/types/portal.ts`, `src/components/layout/PortalShell.tsx` |
 | Authentication and role guards | `src/proxy.ts`, `src/app/api/auth/callback/route.ts`, `src/lib/supabase/` |
 | Database schema, RLS, seed data, and RPCs | `supabase/migrations/` and `supabase/seed.sql` |
