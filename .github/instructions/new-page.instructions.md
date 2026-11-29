@@ -33,7 +33,6 @@ applyTo: "src/app/**/page.tsx"
 |---|---|
 | `@/components/home/HeroSearchSection` | `{ locations: LocationItem[] }` |
 | `@/components/home/PopularRoutesSection` | `{ initialRoutes: PopularRouteItem[] }` |
-| `@/components/home/VoucherSection` | `{ vouchers: VoucherItem[] }` |
 | `@/components/home/VerifiedOperatorsSection` | `{ operators: OperatorSummary[] }` |
 | `@/components/home/TestimonialsAndCta` | `{ testimonials: TestimonialItem[] }` |
 | `@/components/home/ValuePropsSection` | Không props |
@@ -48,14 +47,14 @@ applyTo: "src/app/**/page.tsx"
 ## Services
 | Import | Export chính |
 |---|---|
-| `@/services/home.service` | `getActiveLocations`, `getPopularRoutes`, `getFeaturedOperators`, `getPromotionalVouchers`, `getCustomerTestimonials` |
+| `@/services/home.service` | `getActiveLocations`, `getPopularRoutes`, `getFeaturedOperators`, `getCustomerTestimonials` |
 | `@/services/booking.service` | `searchAvailableTrips`, `getTripSeatMap`, `getElectronicTicketByCode` |
 | `@/services/operator.service` | `getOperatorScheduleTrips`, `getTripManifestPassengers(tripId)` |
 | `@/services/admin.service` | `getAdminPlatformOperators`, `getAdminReconciliationPayouts` |
 
 ## Libs và types
 - Supabase: `@/lib/supabase/client`, `server`, `admin`, `config`.
-- Payment: `@/lib/payment/sepay.createSepaySandboxCheckout(params)`; server-only and Sandbox-only.
+- Payment: thanh toán tiền mặt; nhà xe xác nhận/từ chối tại `/api/operator/bookings/confirm` và `/api/operator/bookings/reject`.
 - Routing: `src/proxy.ts` export `proxy(request)` và `config`.
 - Types: `@/types/home`, `booking`, `portal`, `tms`.
 

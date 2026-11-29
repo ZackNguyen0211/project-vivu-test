@@ -16,7 +16,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "ViVuCoach - Nền tảng đặt vé xe khách liên tỉnh chất lượng cao",
   description:
-    "Đặt vé xe khách liên tỉnh trực tuyến đa nhà xe. Giữ chỗ 100%, vé điện tử QR, thanh toán MoMo & VietQR tức thì.",
+    "Đặt vé xe khách liên tỉnh trực tuyến đa nhà xe. Giữ chỗ trực tuyến và thanh toán tiền mặt tại nhà xe.",
 };
 
 export default function RootLayout({

@@ -14,7 +14,7 @@ const FEATURES = [
     icon: "account_balance",
     title: "Đối soát và dòng tiền T+1",
     description:
-      "Doanh thu VietQR và ví MoMo được đối soát minh bạch rồi chuyển về tài khoản ngân hàng nhà xe.",
+      "Doanh thu tiền mặt được nhà xe xác nhận minh bạch trước khi vé có hiệu lực.",
   },
   {
     icon: "qr_code_scanner",

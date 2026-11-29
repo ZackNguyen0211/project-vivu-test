@@ -31,7 +31,7 @@ export interface ManifestSeatPassenger {
   pickup_point: string;
   dropoff_point: string;
   booking_channel: string;
-  payment_method: "VietQR" | "MoMo" | "--";
+  payment_method: "CASH" | "--";
   check_in_status: "CHECKED_IN" | "PAID_WAITING" | "LOCKED";
   seat_state: "PAID" | "AVAILABLE" | "LOCKED";
   baggage_note: string;
@@ -76,7 +76,7 @@ export interface OperatorSettlementRow {
 export interface RealtimeWebhookFeedItem {
   id: string;
   booking_code: string;
-  provider: "VietQR (SePay)" | "Ví MoMo";
+  provider: "Tiền mặt";
   reference_id: string;
   customer_name: string;
   operator_name: string;

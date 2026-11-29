@@ -28,7 +28,7 @@ export default function ElectronicTicketClient({
             </div>
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                Thanh toán thành công • Đã gửi Email vé điện tử
+                Thanh toán tiền mặt thành công • Vé có hiệu lực
               </span>
               <h2 className="font-display text-xl font-extrabold">
                 Mã đơn vé: {ticket.booking_code}

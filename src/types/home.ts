@@ -44,16 +44,6 @@ export interface OperatorSummary {
   status: "ACTIVE" | "INACTIVE";
 }
 
-export interface VoucherItem {
-  id: string;
-  code: string;
-  badge: string;
-  icon: string;
-  title: string;
-  description: string;
-  is_vip_club?: boolean;
-}
-
 export interface TestimonialItem {
   id: string;
   customer_name: string;

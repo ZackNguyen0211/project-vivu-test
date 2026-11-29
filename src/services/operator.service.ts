@@ -136,7 +136,12 @@ export async function getTripManifestPassengers(
           customer_phone: booking?.customer_phone || "",
           pickup_point: "Điểm đón trên vé",
           dropoff_point: "Điểm trả trên vé",
-          payment_status: booking?.status === "PAID" || booking?.status === "CHECKED_IN" ? "PAID" : "PENDING",
+          payment_status:
+            booking?.status === "PAID" || booking?.status === "CHECKED_IN"
+              ? "PAID"
+              : booking?.status === "CANCELLED_UNPAID"
+                ? "CANCELLED_UNPAID"
+                : "PENDING",
           checkin_status: booking?.status === "CHECKED_IN" ? "CHECKED_IN" : "WAITING",
         };
       });

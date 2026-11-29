@@ -25,7 +25,7 @@ export interface ManifestPassengerRow {
   customer_phone: string;
   pickup_point: string;
   dropoff_point: string;
-  payment_status: "PAID" | "PENDING";
+  payment_status: "PAID" | "PENDING" | "CANCELLED_UNPAID";
   checkin_status: "CHECKED_IN" | "WAITING";
 }
 

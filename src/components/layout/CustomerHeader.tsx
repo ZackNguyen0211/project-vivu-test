@@ -37,7 +37,7 @@ function NavLinks({
               isMobile
                 ? "px-3 py-2.5"
                 : "flex-none whitespace-nowrap px-2 py-2 transition-colors"
-            } text-[13px] rounded-lg ${
+            } text-xs rounded-lg ${
               isActive
                 ? "bg-surface-container text-primary-container font-semibold"
                 : "text-on-surface-variant hover:text-on-surface font-medium"
@@ -62,7 +62,7 @@ function NavLinksFallback({ isMobile = false }: { isMobile?: boolean }) {
             isMobile
               ? "px-3 py-2.5"
               : "flex-none whitespace-nowrap px-2 py-2 transition-colors"
-          } text-[13px] rounded-lg text-on-surface-variant hover:text-on-surface font-medium`}
+          } text-xs rounded-lg text-on-surface-variant hover:text-on-surface font-medium`}
         >
           {item.label}
         </Link>
@@ -136,16 +136,16 @@ export default function CustomerHeader() {
         {/* Logo & Desktop Nav */}
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Link href="/" className="group flex shrink-0 items-center gap-1.5">
-            <div className="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center shadow-sm">
-              <span className="material-symbols-outlined text-secondary-container text-[22px]">
+            <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center shadow-sm">
+              <span className="material-symbols-outlined text-secondary-container text-xl">
                 directions_bus
               </span>
             </div>
             <div className="flex flex-col">
-              <span className="font-display text-xl tracking-tight font-bold text-primary-container leading-none">
+              <span className="font-display text-lg tracking-tight font-bold text-primary-container leading-none">
                 ViVu<span className="text-secondary-container">Coach</span>
               </span>
-              <span className="text-[9px] font-bold text-on-surface-variant tracking-wider uppercase mt-1">
+              <span className="text-[8px] font-bold text-on-surface-variant tracking-wider uppercase mt-1">
                 Premium Mobility
               </span>
             </div>
@@ -162,34 +162,7 @@ export default function CustomerHeader() {
         </div>
 
         {/* Right Actions */}
-        <div className="flex shrink-0 items-center gap-1 lg:gap-2">
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-container-low text-[11px] font-semibold text-on-surface">
-            <span className="material-symbols-outlined text-on-surface-variant text-base">
-              payments
-            </span>
-            <span>VND (₫)</span>
-            <span className="text-outline-variant">|</span>
-            <span className="material-symbols-outlined text-on-surface-variant text-base">
-              translate
-            </span>
-            <span>VI</span>
-          </div>
-
-          <a
-            href="tel:19006868"
-            className="hidden 2xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-container transition-colors"
-          >
-            <span className="material-symbols-outlined text-secondary text-[18px]">
-              support_agent
-            </span>
-            <div className="flex flex-col text-left">
-              <span className="text-[9px] font-bold uppercase text-secondary leading-none">
-                24/7 Hotline
-              </span>
-              <span className="text-[11px] font-bold leading-tight">1900 6868</span>
-            </div>
-          </a>
-
+        <div className="flex shrink-0 items-center gap-1">
           {displayName ? (
             <div className="hidden min-w-0 items-center gap-1 md:flex">
               <Link
@@ -201,23 +174,23 @@ export default function CustomerHeader() {
                       : "/me/bookings"
                 }
                 title={displayName}
-                className="inline-flex min-h-9 max-w-36 items-center gap-1 rounded-lg bg-surface-container px-2 lg:px-2.5 text-[11px] font-bold"
+                className="inline-flex min-h-8 max-w-32 items-center gap-1 rounded-lg bg-surface-container px-2 text-[10px] font-bold"
               >
-                <span className="material-symbols-outlined shrink-0 text-base">
+                <span className="material-symbols-outlined shrink-0 text-[15px]">
                   account_circle
                 </span>
                 <span className="truncate">{displayName}</span>
               </Link>
-              <button type="button" onClick={handleLogout} className="min-h-9 shrink-0 rounded-lg px-1.5 lg:px-2.5 text-[10px] lg:text-[11px] font-bold text-error">
+              <button type="button" onClick={handleLogout} className="min-h-8 shrink-0 rounded-lg px-2 text-[10px] font-bold text-error">
                 Đăng xuất
               </button>
             </div>
           ) : (
             <Link
               href="/login"
-              className="hidden md:flex min-h-9 max-w-36 items-center gap-1.5 rounded-lg bg-primary-container px-2 lg:px-3 text-on-primary hover:bg-[#1e3e62] transition-colors shadow-sm text-[11px] font-semibold"
+              className="hidden md:flex min-h-8 max-w-32 items-center gap-1 rounded-lg bg-primary-container px-2 text-on-primary hover:bg-[#1e3e62] transition-colors shadow-sm text-[10px] font-semibold"
             >
-              <span className="material-symbols-outlined text-secondary-container text-[18px]">
+              <span className="material-symbols-outlined text-secondary-container text-base">
                 stars
               </span>
               <span className="truncate">ViVuClub / Đăng nhập</span>
@@ -228,9 +201,9 @@ export default function CustomerHeader() {
             type="button"
             aria-label="Mở menu"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="md:hidden min-h-10 min-w-10 p-2 rounded-lg hover:bg-surface-container text-on-surface"
+            className="md:hidden min-h-9 min-w-9 p-1.5 rounded-lg hover:bg-surface-container text-on-surface"
           >
-            <span className="material-symbols-outlined text-[22px]">
+            <span className="material-symbols-outlined text-xl">
               {mobileMenuOpen ? "close" : "menu"}
             </span>
           </button>
@@ -266,15 +239,6 @@ export default function CustomerHeader() {
               />
             </Suspense>
             <div className="pt-3 mt-2 border-t border-outline-variant/30 flex flex-col gap-2">
-              <a
-                href="tel:19006868"
-                className="min-h-10 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-secondary-fixed text-on-secondary-fixed text-[13px] font-semibold"
-              >
-                <span className="material-symbols-outlined text-[18px]">
-                  support_agent
-                </span>
-                <span>Hotline nhanh: 1900 6868</span>
-              </a>
               {displayName ? (
                 <button
                   type="button"

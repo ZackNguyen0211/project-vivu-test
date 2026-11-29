@@ -591,7 +591,7 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
 
         <p className="text-sm sm:text-base lg:text-lg text-surface-dim text-center max-w-3xl mt-5 leading-relaxed">
           Khóa ghế giữ chỗ 10 phút chống trùng lặp • Vé điện tử QR gửi tự động qua
-          Email • Thanh toán tức thì qua VietQR (SePay) & Ví MoMo
+          Email • Thanh toán tiền mặt cho nhà xe
         </p>
 
         {/* CENTRAL BOOKING SEARCH BOX */}
@@ -744,7 +744,7 @@ export default function HeroSearchSection({ locations }: HeroSearchSectionProps)
           {[
             { icon: "event_seat", text: "Cam kết giữ đúng 100% số ghế" },
             { icon: "timer", text: "Khóa ghế tạm thời 10 phút" },
-            { icon: "verified_user", text: "Thanh toán VietQR & Ví MoMo" },
+            { icon: "verified_user", text: "Thanh toán tiền mặt cho nhà xe" },
             { icon: "qr_code_2", text: "Vé điện tử QR gửi qua Email" },
           ].map((badge) => (
             <div

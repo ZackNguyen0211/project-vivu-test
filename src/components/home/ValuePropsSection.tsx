@@ -22,9 +22,9 @@ const VALUE_PROPS = [
   },
   {
     icon: "lock",
-    title: "Thanh toán tự động 24/7",
+    title: "Thanh toán tiền mặt",
     description:
-      "Tích hợp cổng thanh toán MoMo và mã VietQR động (qua SePay) tự động nhận diện giao dịch và kích hoạt vé chỉ sau vài giây.",
+      "Đặt vé trực tuyến rồi thanh toán tiền mặt cho nhà xe. Vé chỉ có hiệu lực sau khi nhà xe xác nhận.",
   },
 ];
 
@@ -49,10 +49,10 @@ const BOOKING_STEPS = [
   },
   {
     step: 3,
-    title: "Thanh toán VietQR / MoMo",
+    title: "Thanh toán tiền mặt",
     description:
-      "Quét mã VietQR chuyển khoản chính xác hoặc thanh toán qua Ví MoMo. Webhook tự động xác nhận đơn.",
-    badgeIcon: "qr_code_scanner",
+      "Thanh toán trực tiếp cho nhà xe. Vé chuyển sang trạng thái có hiệu lực sau khi nhà xe xác nhận.",
+    badgeIcon: "payments",
     badgeText: "Xác nhận tức thì",
     highlight: false,
   },

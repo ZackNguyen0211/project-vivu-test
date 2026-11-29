@@ -32,7 +32,7 @@ export default async function AdminDashboardPage() {
           { label: "Tổng GMV Toàn Sàn (Tháng 11)", val: "26.605.000.000₫" },
           { label: "Tổng Vé Điện Tử Đã Xuất", val: "81.700 vé" },
           { label: "Nhà Xe Đang Hoạt Động", val: "38 Nhà xe" },
-          { label: "Tỷ lệ Webhook Thành Công", val: "99.94% (SePay & MoMo)" },
+          { label: "Tỷ lệ vé được xác nhận", val: "99.94%" },
         ].map((item) => (
           <div
             key={item.label}

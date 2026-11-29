@@ -6,6 +6,7 @@ export type BookingStatus =
   | "EXPIRED"
   | "CHECKED_IN"
   | "CANCELLED_PENDING_REFUND"
+  | "CANCELLED_UNPAID"
   | "REFUNDED";
 
 export type CoachLayoutType = "LIMOUSINE_22" | "SLEEPER_36" | "SEATER_45";
@@ -83,7 +84,39 @@ export interface ElectronicTicketData {
   dropoff_address: string;
   seat_codes: string[];
   total_amount: number;
-  payment_provider: "SEPAY_VIETQR" | "MOMO";
+  payment_provider: "CASH";
   transaction_id: string;
   paid_at: string;
 }
+
+export interface MyBookingTicket {
+  booking_code: string;
+  status: BookingStatus;
+  qr_token: string | null;
+  customer_name: string;
+  customer_phone: string;
+  total_amount: number;
+  expired_at: string | null;
+  payment_expired: boolean;
+  departure_time: string;
+  arrival_time: string;
+  trip_status: "SCHEDULED" | "BOARDING" | "ON_ROUTE" | "COMPLETED" | "CANCELLED";
+  journey_completed: boolean;
+  departure_province: string;
+  destination_province: string;
+  departure_station: string;
+  departure_address: string;
+  destination_station: string;
+  destination_address: string;
+  operator_name: string;
+  operator_hotline: string | null;
+  coach_type_label: string;
+  license_plate: string;
+  duration_minutes: number;
+  seat_codes: string[];
+}
+
+export type MyBookingsResult =
+  | { status: "success"; tickets: MyBookingTicket[] }
+  | { status: "unauthenticated" }
+  | { status: "error"; message: string };

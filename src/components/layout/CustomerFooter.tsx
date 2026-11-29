@@ -135,7 +135,7 @@ export default function CustomerFooter() {
             </ul>
           </div>
 
-          {/* Payment Gateways (In-Scope: VietQR SePay & MoMo) */}
+          {/* Payment method */}
           <div className="lg:col-span-2 flex flex-col gap-4">
             <span className="font-display text-base text-on-primary font-bold">
               Cổng thanh toán
@@ -148,13 +148,13 @@ export default function CustomerFooter() {
                 <span className="material-symbols-outlined text-secondary-container text-[20px]">
                   qr_code_scanner
                 </span>
-                <span>VietQR (SePay 24/7)</span>
+                <span>Thanh toán tại quầy</span>
               </div>
               <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-white/5">
                 <span className="material-symbols-outlined text-secondary-container text-[20px]">
                   account_balance_wallet
                 </span>
-                <span>Ví điện tử MoMo</span>
+                <span>Tiền mặt cho nhà xe</span>
               </div>
             </div>
           </div>

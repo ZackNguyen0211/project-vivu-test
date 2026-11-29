@@ -13,19 +13,11 @@ export default async function CheckoutPage({
     pickup?: string;
     dropoff?: string;
     amount?: string;
-    bookingCode?: string;
-    payment?: string;
   }>;
 }) {
   const resolved = await searchParams;
   const seatList = resolved.seats ? resolved.seats.split(",").filter(Boolean) : [];
   const amount = resolved.amount ? Number(resolved.amount) : 900000;
-  const paymentReturn =
-    resolved.payment === "success" ||
-    resolved.payment === "error" ||
-    resolved.payment === "cancel"
-      ? resolved.payment
-      : undefined;
 
   return (
     <CheckoutPaymentClient
@@ -34,8 +26,6 @@ export default async function CheckoutPage({
       pickupStopId={resolved.pickup || ""}
       dropoffStopId={resolved.dropoff || ""}
       amount={amount}
-      returnBookingCode={resolved.bookingCode}
-      paymentReturn={paymentReturn}
     />
   );
 }

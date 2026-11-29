@@ -64,7 +64,7 @@ export default function OperatorTripsClient({
           { label: "Chuyến xuất bến hôm nay", val: "28 chuyến", sub: "4 chuyến đang đón khách" },
           { label: "Tỷ lệ lấp đầy ghế", val: "89.4%", sub: "542 / 606 ghế đã bán" },
           { label: "Khách đã Check-in QR", val: "312 khách", sub: "100% vé hợp lệ" },
-          { label: "Doanh thu tạm tính", val: "198.400.000₫", sub: "VietQR SePay & MoMo" },
+          { label: "Doanh thu tạm tính", val: "198.400.000₫", sub: "Thanh toán tiền mặt" },
         ].map((kpi) => (
           <div
             key={kpi.label}

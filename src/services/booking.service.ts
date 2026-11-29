@@ -3,6 +3,8 @@
 // src/services/booking.service.ts
 import {
   ElectronicTicketData,
+  MyBookingTicket,
+  MyBookingsResult,
   SeatCell,
   TripSearchResult,
 } from "@/types/booking";
@@ -476,7 +478,7 @@ export async function getElectronicTicketByCode(
     dropoff_address: "",
     seat_codes: (data.booking_seats || []).map((seat: any) => seat.seat_code),
     total_amount: Number(data.total_amount),
-    payment_provider: payment?.provider === "MOMO" ? "MOMO" : "SEPAY_VIETQR",
+    payment_provider: "CASH",
     transaction_id: payment?.transaction_id || "",
     paid_at: payment?.paid_at
       ? new Intl.DateTimeFormat("vi-VN", {
@@ -486,4 +488,150 @@ export async function getElectronicTicketByCode(
         }).format(new Date(payment.paid_at))
       : "",
   };
+}
+
+type Relation<T> = T | T[] | null;
+
+interface MyBookingQueryRow {
+  booking_code: string;
+  status: string;
+  qr_token: string | null;
+  customer_name: string;
+  customer_phone: string;
+  total_amount: number | string;
+  expired_at: string | null;
+  pickup_stop_id: string | null;
+  dropoff_stop_id: string | null;
+  trips: Relation<{
+    departure_time: string;
+    arrival_time: string;
+    status: MyBookingTicket["trip_status"];
+    routes: Relation<{
+      departure_province: string;
+      destination_province: string;
+      estimated_duration_minutes: number;
+      operators: Relation<{ name: string; hotline: string | null }>;
+      route_stops: Array<{
+        id: string;
+        stop_type: "PICKUP" | "DROPOFF";
+        station_name: string | null;
+        address: string | null;
+      }> | null;
+    }>;
+    coaches: Relation<{ coach_type: string; license_plate: string }>;
+  }>;
+  booking_seats: Array<{ seat_code: string }> | null;
+}
+
+function firstRelation<T>(value: Relation<T> | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+export async function getMyBookings(): Promise<MyBookingsResult> {
+  const supabase = await createServerSupabaseAuthClient();
+  if (!supabase) {
+    console.error("Supabase is not configured for the account ticket list.");
+    return {
+      status: "error",
+      message: "Danh sách vé hiện chưa khả dụng. Vui lòng thử lại sau.",
+    };
+  }
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError) {
+    console.error("Account ticket authentication failed:", authError.message);
+    return {
+      status: "error",
+      message: "Không thể xác minh tài khoản. Vui lòng tải lại trang.",
+    };
+  }
+  if (!user) return { status: "unauthenticated" };
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(`
+      booking_code, status, qr_token, customer_name, customer_phone,
+      total_amount, expired_at, pickup_stop_id, dropoff_stop_id,
+      trips(
+        departure_time, arrival_time, status,
+        routes(
+          departure_province, destination_province, estimated_duration_minutes,
+          operators(name, hotline),
+          route_stops(id, stop_type, station_name, address)
+        ),
+        coaches(coach_type, license_plate)
+      ),
+      booking_seats(seat_code)
+    `)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.error("Account ticket synchronization failed:", error.message);
+    return {
+      status: "error",
+      message: "Không thể đồng bộ danh sách vé. Vui lòng thử tải lại.",
+    };
+  }
+
+  const rows: MyBookingQueryRow[] = data ?? [];
+  const tickets: MyBookingTicket[] = [];
+  const now = Date.now();
+
+  for (const booking of rows) {
+    const trip = firstRelation(booking.trips);
+    const route = firstRelation(trip?.routes ?? null);
+    if (!trip || !route) {
+      console.error("Skipping booking with missing trip or route:", booking.booking_code);
+      continue;
+    }
+
+    const operator = firstRelation(route.operators);
+    const coach = firstRelation(trip.coaches);
+    const routeStops = route.route_stops || [];
+    const pickupStop = routeStops.find(
+      (stop) => stop.id === booking.pickup_stop_id
+    );
+    const dropoffStop = routeStops.find(
+      (stop) => stop.id === booking.dropoff_stop_id
+    );
+
+    tickets.push({
+      booking_code: booking.booking_code,
+      status: booking.status as MyBookingTicket["status"],
+      qr_token: booking.qr_token,
+      customer_name: booking.customer_name,
+      customer_phone: booking.customer_phone,
+      total_amount: Number(booking.total_amount),
+      expired_at: booking.expired_at,
+      payment_expired:
+        booking.status === "PENDING" &&
+        !!booking.expired_at &&
+        new Date(booking.expired_at).getTime() <= now,
+      departure_time: trip.departure_time,
+      arrival_time: trip.arrival_time,
+      trip_status: trip.status,
+      journey_completed:
+        trip.status === "COMPLETED" ||
+        new Date(trip.arrival_time).getTime() <= now,
+      departure_province: route.departure_province,
+      destination_province: route.destination_province,
+      departure_station: pickupStop?.station_name || "",
+      departure_address: pickupStop?.address || "",
+      destination_station: dropoffStop?.station_name || "",
+      destination_address: dropoffStop?.address || "",
+      operator_name: operator?.name || "Nhà xe",
+      operator_hotline: operator?.hotline || null,
+      coach_type_label: coachLabel(coach?.coach_type),
+      license_plate: coach?.license_plate || "",
+      duration_minutes: route.estimated_duration_minutes,
+      seat_codes: (booking.booking_seats || []).map((seat) => seat.seat_code),
+    });
+  }
+
+  return { status: "success", tickets };
 }

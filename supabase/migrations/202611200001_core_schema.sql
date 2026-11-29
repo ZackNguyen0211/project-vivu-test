@@ -10,7 +10,8 @@ create table if not exists public.operators (
   rating numeric(2,1) default 0,
   review_count_label text,
   fleet_highlight text,
-  status text not null default 'ACTIVE' check (status in ('ACTIVE','INACTIVE','PENDING_APPROVAL','SUSPENDED')),
+  status text not null default 'ACTIVE'
+    check (status in ('ACTIVE','INACTIVE','PENDING_APPROVAL','SUSPENDED')),
   created_at timestamptz not null default now()
 );
 
@@ -21,7 +22,8 @@ create table if not exists public.users (
   phone text,
   avatar_url text,
   google_id text,
-  role text not null default 'USER' check (role in ('USER','OPERATOR','ADMIN')),
+  role text not null default 'USER'
+    check (role in ('USER','OPERATOR','ADMIN')),
   operator_id uuid references public.operators(id),
   created_at timestamptz not null default now()
 );
@@ -31,7 +33,8 @@ create table if not exists public.locations (
   province_name text not null,
   station_name text not null,
   address text,
-  type text not null default 'BOTH' check (type in ('PICKUP','DROPOFF','BOTH')),
+  type text not null default 'BOTH'
+    check (type in ('PICKUP','DROPOFF','BOTH')),
   created_at timestamptz not null default now()
 );
 
@@ -69,7 +72,8 @@ create table if not exists public.coaches (
   id uuid primary key default gen_random_uuid(),
   operator_id uuid not null references public.operators(id),
   license_plate text not null,
-  coach_type text not null check (coach_type in ('LIMOUSINE_22','SLEEPER_36','SEATER_45')),
+  coach_type text not null
+    check (coach_type in ('LIMOUSINE_22','SLEEPER_36','SEATER_45')),
   seat_layout_json jsonb not null default '{}'::jsonb,
   status text not null default 'ACTIVE',
   created_at timestamptz not null default now()
@@ -100,7 +104,10 @@ create table if not exists public.bookings (
   dropoff_stop_id uuid references public.route_stops(id),
   total_amount numeric(12,2) not null,
   status text not null default 'PENDING'
-    check (status in ('PENDING','PAID','EXPIRED','CHECKED_IN','CANCELLED_PENDING_REFUND','REFUNDED')),
+    check (status in (
+      'PENDING','PAID','EXPIRED','CHECKED_IN',
+      'CANCELLED_PENDING_REFUND','CANCELLED_UNPAID','REFUNDED'
+    )),
   qr_token text,
   expired_at timestamptz,
   created_at timestamptz not null default now()
@@ -115,26 +122,19 @@ create table if not exists public.booking_seats (
   created_at timestamptz not null default now()
 );
 
+create unique index if not exists booking_seats_trip_seat_unique
+  on public.booking_seats (trip_id, seat_code);
+
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null references public.bookings(id) on delete cascade,
-  provider text not null check (provider in ('MOMO','SEPAY_VIETQR')),
+  provider text not null check (provider in ('CASH')),
   transaction_id text,
   amount numeric(12,2) not null,
   status text not null default 'PENDING',
   raw_webhook_payload jsonb,
   paid_at timestamptz,
   created_at timestamptz not null default now()
-);
-
-create table if not exists public.vouchers (
-  id uuid primary key default gen_random_uuid(),
-  code text unique not null,
-  badge text not null,
-  icon text not null,
-  title text not null,
-  description text not null,
-  is_vip_club boolean not null default false
 );
 
 create table if not exists public.testimonials (
@@ -157,35 +157,13 @@ create table if not exists public.admin_payouts (
   platform_fee numeric(14,2) not null,
   refund_deduction numeric(14,2) not null,
   net_payout numeric(14,2) not null,
-  payment_gateway_match text not null check (payment_gateway_match in ('MATCHED_100','DISCREPANCY')),
+  payment_gateway_match text not null
+    check (payment_gateway_match in ('MATCHED_100','DISCREPANCY')),
   status text not null check (status in ('READY_TO_PAY','PAID','HOLD'))
 );
 
-create or replace function public.expire_pending_bookings()
-returns void language sql security definer set search_path = public as $$
-  update public.bookings
-  set status = 'EXPIRED'
-  where status = 'PENDING'
-    and expired_at is not null
-    and expired_at <= now();
-$$;
-
-create or replace function public.is_seat_occupied(p_trip_id uuid, p_seat_code text)
-returns boolean language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1
-    from public.booking_seats bs
-    join public.bookings b on b.id = bs.booking_id
-    where bs.trip_id = p_trip_id
-      and bs.seat_code = p_seat_code
-      and (
-        b.status in ('PAID','CHECKED_IN','CANCELLED_PENDING_REFUND')
-        or (b.status = 'PENDING' and b.expired_at > now())
-      )
-  );
-$$;
-
 alter table public.operators enable row level security;
+alter table public.users enable row level security;
 alter table public.locations enable row level security;
 alter table public.routes enable row level security;
 alter table public.route_stops enable row level security;
@@ -194,28 +172,43 @@ alter table public.trips enable row level security;
 alter table public.bookings enable row level security;
 alter table public.booking_seats enable row level security;
 alter table public.payments enable row level security;
-alter table public.vouchers enable row level security;
 alter table public.testimonials enable row level security;
 alter table public.admin_payouts enable row level security;
 
-create policy "public read operators" on public.operators for select using (status in ('ACTIVE','PENDING_APPROVAL'));
+create policy "public read operators" on public.operators
+  for select using (status in ('ACTIVE','PENDING_APPROVAL'));
 create policy "public read locations" on public.locations for select using (true);
 create policy "public read routes" on public.routes for select using (true);
 create policy "public read route_stops" on public.route_stops for select using (true);
 create policy "public read coaches" on public.coaches for select using (status = 'ACTIVE');
 create policy "public read trips" on public.trips for select using (status <> 'CANCELLED');
-create policy "public read vouchers" on public.vouchers for select using (true);
 create policy "public read testimonials" on public.testimonials for select using (true);
 
-create policy "customer read own bookings" on public.bookings for select using (
-  auth.uid() = user_id
-  or customer_email = (select email from auth.users where id = auth.uid())
-);
-create policy "customer read own seats" on public.booking_seats for select using (
-  exists (
-    select 1 from public.bookings b
-    where b.id = booking_seats.booking_id
-      and (b.user_id = auth.uid()
-        or b.customer_email = (select email from auth.users where id = auth.uid()))
-  )
-);
+drop policy if exists "customer read own bookings" on public.bookings;
+create policy "customer read own bookings" on public.bookings
+  for select using (
+    auth.uid() = user_id
+    or customer_email = coalesce(auth.jwt() ->> 'email', '')
+  );
+
+drop policy if exists "customer read own seats" on public.booking_seats;
+create policy "customer read own seats" on public.booking_seats
+  for select using (
+    exists (
+      select 1
+      from public.bookings b
+      where b.id = booking_seats.booking_id
+        and (
+          b.user_id = auth.uid()
+          or b.customer_email = coalesce(auth.jwt() ->> 'email', '')
+        )
+    )
+  );
+
+drop policy if exists "users read own profile" on public.users;
+create policy "users read own profile" on public.users
+  for select using (id = auth.uid());
+
+drop policy if exists "users insert own profile" on public.users;
+create policy "users insert own profile" on public.users
+  for insert with check (id = auth.uid());

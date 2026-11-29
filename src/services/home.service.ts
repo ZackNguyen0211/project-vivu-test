@@ -4,7 +4,6 @@ import {
   OperatorSummary,
   PopularRouteItem,
   TestimonialItem,
-  VoucherItem,
 } from "@/types/home";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -328,61 +327,7 @@ export async function getFeaturedOperators(): Promise<OperatorSummary[]> {
 }
 
 /**
- * PLACEHOLDER 4: Lấy danh sách chương trình ưu đãi / Vouchers
- */
-export async function getPromotionalVouchers(): Promise<VoucherItem[]> {
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("vouchers")
-      .select("id, code, badge, icon, title, description, is_vip_club");
-    if (error) console.error("Supabase vouchers unavailable:", error.message);
-    if (data) return data as VoucherItem[];
-  }
-
-  return [
-    {
-      id: "vc-1",
-      code: "VIVUVIETNAM",
-      badge: "Khách hàng mới",
-      icon: "loyalty",
-      title: "Giảm 30.000₫ vé đầu tiên",
-      description:
-        "Áp dụng cho mọi tuyến xe khi thanh toán chuẩn quét mã VietQR qua cổng SePay.",
-    },
-    {
-      id: "vc-2",
-      code: "MOMOVIVU",
-      badge: "Ví MoMo 1 chạm",
-      icon: "account_balance_wallet",
-      title: "Giảm ngay 10% tối đa 50K",
-      description:
-        "Khuyến mãi tự động hoàn tiền trực tiếp vào tài khoản Ví MoMo liên kết.",
-    },
-    {
-      id: "vc-3",
-      code: "DALATWEEKEND",
-      badge: "Chuyến đêm VIP",
-      icon: "bedtime",
-      title: "Giảm 40.000₫ Sài Gòn ⇄ Đà Lạt",
-      description:
-        "Dành riêng cho dòng xe Limousine 22 Phòng & Giường Nằm 36 chỗ khởi hành tối.",
-    },
-    {
-      id: "vc-4",
-      code: "VIVUCLUB",
-      badge: "Đặc quyền VIP",
-      icon: "stars",
-      title: "Đồng bộ vé & Ưu tiên giữ chỗ",
-      description:
-        "Tự động liên kết lịch sử đặt vé qua Gmail khi đăng nhập tài khoản ViVuClub.",
-      is_vip_club: true,
-    },
-  ];
-}
-
-/**
- * PLACEHOLDER 5: Lấy đánh giá thực tế từ khách hàng đã hoàn thành chuyến đi
+ * PLACEHOLDER 4: Lấy đánh giá thực tế từ khách hàng đã hoàn thành chuyến đi
  */
 export async function getCustomerTestimonials(): Promise<TestimonialItem[]> {
   const supabase = await createServerSupabaseClient();
@@ -402,7 +347,7 @@ export async function getCustomerTestimonials(): Promise<TestimonialItem[]> {
       route_info: "Tuyến: Sài Gòn ⇄ Đà Lạt (Limousine 22 phòng)",
       rating: 5,
       comment:
-        "Đi công tác gấp lên Đà Lạt, mình đặt vé lúc 22h30 quét mã VietQR là nhận vé QR qua email liền tay. Cabin riêng tư cực êm, có rèm che và cổng sạc nên sáng dậy tới nơi thấy người khỏe khoắn.",
+        "Đi công tác gấp lên Đà Lạt, mình đặt vé rồi thanh toán tiền mặt cho nhà xe. Cabin riêng tư cực êm, có rèm che và cổng sạc nên sáng dậy tới nơi thấy người khỏe khoắn.",
     },
     {
       id: "rev-2",

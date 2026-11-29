@@ -1,66 +1,175 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ViVuCoach
 
-## Getting Started
+ViVuCoach is a full-stack intercity coach booking platform built with Next.js, React, Supabase, and TypeScript. It supports public trip search, seat selection, account booking history, operator cash-payment confirmation, and administrator dashboards.
 
-First, run the development server:
+## Payment flow
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+ViVuCoach currently supports one payment method only:
+
+1. The user searches for a trip and selects seats.
+2. The user submits passenger details and creates a pending booking.
+3. The ticket is displayed as **Unpaid** in **My Tickets**.
+4. The user pays the operator directly in cash.
+5. The operator confirms or rejects the booking.
+6. Confirmation changes the ticket to **Valid**; rejection changes it to **Cancelled - unpaid**.
+7. Clicking an unpaid ticket shows a reminder to pay the operator in cash.
+
+SePay, VietQR, MoMo, payment webhooks, and online QR payment flows are not part of this project.
+
+## Technology
+
+- Next.js 16 App Router
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Supabase Auth and PostgreSQL
+- pnpm
+- Supabase Row Level Security and RPC functions
+
+## Project tree
+
+```text
+.
+|-- public/
+|-- src/
+|   |-- app/
+|   |   |-- (customer)/
+|   |   |   |-- bookings/
+|   |   |   |-- checkout/
+|   |   |   |-- me/bookings/
+|   |   |   |-- search/
+|   |   |   |-- trips/[tripId]/seats/
+|   |   |   |-- login/
+|   |   |   `-- partner/register/
+|   |   |-- admin/
+|   |   |-- operator/
+|   |   |   `-- seat-manifest/
+|   |   `-- api/
+|   |       |-- auth/callback/
+|   |       |-- bookings/create/
+|   |       `-- operator/bookings/
+|   |           |-- confirm/
+|   |           `-- reject/
+|   |-- components/
+|   |   |-- checkout/
+|   |   |-- home/
+|   |   |-- layout/
+|   |   |-- my-bookings/
+|   |   |-- operator/
+|   |   |-- search/
+|   |   |-- seats/
+|   |   `-- ticket/
+|   |-- lib/supabase/
+|   |-- services/
+|   `-- types/
+|-- supabase/
+|   |-- migrations/
+|   |   |-- 202611200001_core_schema.sql
+|   |   |-- 202611200002_auth_partner.sql
+|   |   `-- 202611200003_cash_booking.sql
+|   `-- seed.sql
+|-- AGENTS.md
+|-- .env.example
+|-- Document for ViVuCoach.md
+|-- package.json
+|-- README.md
+|-- TEAM_CONTRIBUTION_PLAN.md
+`-- pnpm-lock.yaml
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase SQL files
 
-## Supabase setup
+The database setup is kept to three ordered migrations and one separate demo-data seed:
 
-1. Copy `.env.example` to `.env.local`.
-2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from the Supabase project API settings.
-3. Set `SUPABASE_SERVICE_ROLE_KEY` only for trusted server-side webhook/admin jobs. Never expose it with a `NEXT_PUBLIC_` prefix.
-4. In the Supabase SQL Editor, run `supabase/migrations/202611200001_create_vivu_schema.sql`.
-5. Run `supabase/seed.sql` to load demo operators, locations, routes, stops, coaches, trips, bookings, payments, vouchers, testimonials, and payouts.
+| File | Purpose |
+| --- | --- |
+| `supabase/migrations/202611200001_core_schema.sql` | Core tables, RLS policies, cash-only payments, and unique trip-seat index |
+| `supabase/migrations/202611200002_auth_partner.sql` | User profile trigger, partner applications, and optional demo accounts |
+| `supabase/migrations/202611200003_cash_booking.sql` | Booking, seat-locking, and cash confirmation/rejection RPCs |
+| `supabase/seed.sql` | Optional demo operators, routes, trips, and related records |
 
-The app reads public Supabase tables when the public environment variables are configured. Without them it keeps the built-in display fallback for local UI development.
+## Getting started
+
+Requirements:
+
+- Node.js 20 or newer
+- pnpm 10 or newer
+- A Supabase project
+
+Install dependencies:
+
+```bash
+pnpm install
+```
+
+Create the local environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Set:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+Run the three database migrations in numeric order in the Supabase SQL Editor:
+
+1. `supabase/migrations/202611200001_core_schema.sql`
+2. `supabase/migrations/202611200002_auth_partner.sql`
+3. `supabase/migrations/202611200003_cash_booking.sql`
+
+For a demo environment only, load sample data after the migrations:
+
+```sql
+-- Execute the complete contents of supabase/seed.sql in the Supabase SQL Editor.
+```
+
+Start the application:
+
+```bash
+pnpm dev
+```
+
+Open `http://localhost:3000`.
 
 ## Demo accounts
-
-After running `supabase/migrations/202611200003_seed_demo_accounts.sql`, use:
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@vivucoach.vn` | `ViVuCoach@2026` |
-| Shop / Operator | `shop@vivucoach.vn` | `ViVuCoach@2026` |
+| Operator | `shop@vivucoach.vn` | `ViVuCoach@2026` |
 | User | `user@vivucoach.vn` | `ViVuCoach@2026` |
 
-Change these demo passwords immediately before any public deployment.
+Change or remove demo accounts before any public deployment.
 
-## Authentication migrations
+## Main routes
 
-After creating the demo accounts, run:
+| Route | Purpose |
+| --- | --- |
+| `/` | Landing page |
+| `/search` | Search available trips |
+| `/trips/[tripId]/seats` | Select seats and pickup/drop-off stops |
+| `/checkout` | Enter passenger details and choose cash payment |
+| `/me/bookings` | View and refresh personal tickets |
+| `/bookings/[code]` | Open a valid electronic ticket |
+| `/operator/seat-manifest` | Confirm or reject pending cash bookings |
+| `/operator/trips` | Review operator trips |
+| `/admin/dashboard` | View platform dashboard |
+| `/admin/reconciliation` | Review reconciliation data |
 
-1. `supabase/migrations/202611200004_add_user_signup_trigger.sql`
+## Validation
 
-This creates normal `USER` profiles for new email registrations.
+```bash
+pnpm lint
+pnpm build
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Security notes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Never add `SUPABASE_SERVICE_ROLE_KEY` to browser or `NEXT_PUBLIC_` variables.
+- Operator confirmation and rejection RPC functions verify the authenticated user's `OPERATOR` role and assigned operator.
+- Row Level Security policies restrict ticket access to the account owner or matching customer email.

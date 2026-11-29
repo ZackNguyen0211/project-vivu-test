@@ -93,22 +93,14 @@ on conflict do nothing;
 
 insert into public.payments (booking_id, provider, transaction_id, amount, status, paid_at)
 values
-  ('70000000-0000-0000-0000-000000000001','SEPAY_VIETQR','FT263229901823',900000,'PAID','2026-11-18 17:15:08+07'),
-  ('70000000-0000-0000-0000-000000000002','MOMO','MOMO-20261118-4421',450000,'PAID','2026-11-18 18:20:12+07'),
-  ('70000000-0000-0000-0000-000000000003','SEPAY_VIETQR','FT263229902101',450000,'PAID','2026-11-18 19:05:44+07')
+  ('70000000-0000-0000-0000-000000000001','CASH','CASH-20261118-4421',900000,'PAID','2026-11-18 17:15:08+07'),
+  ('70000000-0000-0000-0000-000000000002','CASH','CASH-20261118-4422',450000,'PAID','2026-11-18 18:20:12+07'),
+  ('70000000-0000-0000-0000-000000000003','CASH','CASH-20261118-4423',450000,'PAID','2026-11-18 19:05:44+07')
 on conflict do nothing;
-
-insert into public.vouchers (id, code, badge, icon, title, description, is_vip_club)
-values
-  ('80000000-0000-0000-0000-000000000001','VIVUVIETNAM','Khách hàng mới','loyalty','Giảm 30.000₫ vé đầu tiên','Áp dụng cho mọi tuyến xe khi thanh toán VietQR qua SePay.',false),
-  ('80000000-0000-0000-0000-000000000002','MOMOVIVU','Ví MoMo 1 chạm','account_balance_wallet','Giảm ngay 10% tối đa 50K','Hoàn tiền trực tiếp vào Ví MoMo liên kết.',false),
-  ('80000000-0000-0000-0000-000000000003','DALATWEEKEND','Chuyến đêm VIP','bedtime','Giảm 40.000₫ Sài Gòn ⇄ Đà Lạt','Dành riêng cho Limousine 22 phòng và Giường Nằm 36 chỗ.',false),
-  ('80000000-0000-0000-0000-000000000004','VIVUCLUB','Đặc quyền VIP','stars','Đồng bộ vé & Ưu tiên giữ chỗ','Tự động liên kết lịch sử đặt vé qua Gmail.',true)
-on conflict (id) do update set badge=excluded.badge,title=excluded.title,description=excluded.description;
 
 insert into public.testimonials (id, customer_name, initials, route_info, rating, comment)
 values
-  ('90000000-0000-0000-0000-000000000001','Trần Hoàng Long','TH','Tuyến: Sài Gòn ⇄ Đà Lạt (Limousine 22 phòng)',5,'Đi công tác gấp lên Đà Lạt, mình đặt vé lúc 22h30 quét mã VietQR là nhận vé QR qua email liền tay. Cabin riêng tư cực êm.'),
+  ('90000000-0000-0000-0000-000000000001','Trần Hoàng Long','TH','Tuyến: Sài Gòn ⇄ Đà Lạt (Limousine 22 phòng)',5,'Đi công tác gấp lên Đà Lạt, mình đặt vé rồi thanh toán tiền mặt cho nhà xe. Cabin riêng tư cực êm.'),
   ('90000000-0000-0000-0000-000000000002','Nguyễn Mai Anh','MA','Tuyến: Sài Gòn ⇄ Phan Thiết Mũi Né',5,'Chọn đúng số giường trên sơ đồ ghế trực tiếp. Giữ chỗ 10 phút thanh toán rất yên tâm.'),
   ('90000000-0000-0000-0000-000000000003','Đỗ Văn Minh','ĐV','Tuyến: Hà Nội ⇄ Sa Pa (Cabin VIP)',5,'Lần đầu đặt vé khi chưa đăng nhập, sau đó login bằng Google thấy hệ thống tự động đồng bộ vé vào mục Vé của tôi.')
 on conflict (id) do update set customer_name=excluded.customer_name,route_info=excluded.route_info,rating=excluded.rating,comment=excluded.comment;

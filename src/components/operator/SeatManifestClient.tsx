@@ -1,4 +1,3 @@
-// src/components/operator/SeatManifestClient.tsx
 "use client";
 
 import React, { useState } from "react";
@@ -10,123 +9,152 @@ export default function SeatManifestClient({
   initialPassengers: ManifestPassengerRow[];
 }) {
   const [passengers, setPassengers] = useState(initialPassengers);
-  const [qrInput, setQrInput] = useState("VVC-261118-8893");
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyCode, setBusyCode] = useState<string | null>(null);
 
-  const handleQrCheckIn = (e: React.FormEvent) => {
-    e.preventDefault();
-    // PLACEHOLDER: Gọi POST /api/v1/operator/bookings/check-in
-    setPassengers((prev) =>
-      prev.map((p) =>
-        p.booking_code === qrInput.trim()
-          ? { ...p, checkin_status: "CHECKED_IN" }
-          : p
-      )
-    );
-    setScanMessage(`Đã xác nhận Check-in lên xe cho mã vé ${qrInput}`);
+  const handleBookingAction = async (
+    bookingCode: string,
+    action: "confirm" | "reject"
+  ) => {
+    setBusyCode(bookingCode);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      const response = await fetch(`/api/operator/bookings/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingCode }),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          typeof result === "object" &&
+            result !== null &&
+            "error" in result
+            ? String((result as { error: unknown }).error)
+            : "Không thể cập nhật vé."
+        );
+      }
+
+      setPassengers((previous) =>
+        previous.map((passenger) =>
+          passenger.booking_code === bookingCode
+            ? {
+                ...passenger,
+                payment_status:
+                  action === "confirm" ? "PAID" : "CANCELLED_UNPAID",
+              }
+            : passenger
+        )
+      );
+      setActionMessage(
+        action === "confirm"
+          ? `Đã xác nhận thanh toán tiền mặt cho vé ${bookingCode}. Vé đã có hiệu lực.`
+          : `Đã từ chối vé ${bookingCode}. Vé đã bị hủy do chưa thanh toán thành công.`
+      );
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : "Không thể cập nhật vé."
+      );
+    } finally {
+      setBusyCode(null);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200">
-        <div>
-          <span className="text-xs font-bold text-secondary uppercase">
-            Phơi xe trực tiếp • Chuyến TRIP-DL-2200 (51B-298.12)
-          </span>
-          <h1 className="font-display text-xl font-extrabold text-on-surface">
-            TP. Hồ Chí Minh ➔ Đà Lạt • Xuất bến 22:00
-          </h1>
-        </div>
-
-        {/* Form Quét QR Check-in */}
-        <form onSubmit={handleQrCheckIn} className="flex items-center gap-2">
-          <input
-            type="text"
-            value={qrInput}
-            onChange={(e) => setQrInput(e.target.value)}
-            placeholder="Quét hoặc nhập mã QR vé..."
-            className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold"
-          />
-          <button
-            type="submit"
-            className="px-4 py-2.5 rounded-xl bg-secondary-container text-primary-container font-display text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-base">
-              qr_code_scanner
-            </span>
-            <span>Quét QR Check-in</span>
-          </button>
-        </form>
+      <div className="bg-white p-5 rounded-2xl border border-slate-200">
+        <span className="text-xs font-bold text-secondary uppercase">
+          Xác nhận vé tiền mặt • Chuyến TRIP-DL-2200
+        </span>
+        <h1 className="font-display text-xl font-extrabold text-on-surface">
+          TP. Hồ Chí Minh ➔ Đà Lạt • Xuất bến 22:00
+        </h1>
       </div>
 
-      {scanMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-between">
-          <span>✓ {scanMessage}</span>
-          <button type="button" onClick={() => setScanMessage(null)}>
-            Đóng
-          </button>
+      {actionMessage && (
+        <div className="p-3.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold">
+          {actionMessage}
+        </div>
+      )}
+      {actionError && (
+        <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs font-bold">
+          {actionError}
         </div>
       )}
 
-      {/* Danh sách hành khách trên chuyến (Manifest) */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-on-surface-variant">
               <th className="py-3.5 px-4">Số ghế</th>
-              <th className="py-3.5 px-4">Mã vé (QR)</th>
+              <th className="py-3.5 px-4">Mã vé</th>
               <th className="py-3.5 px-4">Hành khách</th>
               <th className="py-3.5 px-4">Điểm đón / Điểm trả</th>
-              <th className="py-3.5 px-4">Thanh toán</th>
-              <th className="py-3.5 px-4">Trạng thái lên xe</th>
+              <th className="py-3.5 px-4">Thanh toán tiền mặt</th>
+              <th className="py-3.5 px-4">Hành động</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 text-xs">
-            {passengers.map((p) => (
-              <tr key={p.booking_id}>
+            {passengers.map((passenger) => (
+              <tr key={passenger.booking_id}>
                 <td className="py-4 px-4">
                   <span className="px-2.5 py-1 rounded bg-primary-container text-secondary-container font-display font-extrabold">
-                    {p.seat_code}
+                    {passenger.seat_code}
                   </span>
                 </td>
                 <td className="py-4 px-4 font-mono font-bold">
-                  {p.booking_code}
+                  {passenger.booking_code}
                 </td>
                 <td className="py-4 px-4">
-                  <span className="font-bold block">{p.customer_name}</span>
-                  <span className="text-on-surface-variant">
-                    {p.customer_phone}
-                  </span>
+                  <span className="font-bold block">{passenger.customer_name}</span>
+                  <span className="text-on-surface-variant">{passenger.customer_phone}</span>
                 </td>
                 <td className="py-4 px-4">
-                  <span className="block">Đón: {p.pickup_point}</span>
-                  <span className="text-on-surface-variant">
-                    Trả: {p.dropoff_point}
-                  </span>
+                  <span className="block">Đón: {passenger.pickup_point}</span>
+                  <span className="text-on-surface-variant">Trả: {passenger.dropoff_point}</span>
                 </td>
                 <td className="py-4 px-4">
                   <span
                     className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                      p.payment_status === "PAID"
+                      passenger.payment_status === "PAID"
                         ? "bg-emerald-100 text-emerald-800"
-                        : "bg-amber-100 text-amber-800"
+                        : passenger.payment_status === "CANCELLED_UNPAID"
+                          ? "bg-error-container text-on-error-container"
+                          : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {p.payment_status}
+                    {passenger.payment_status === "PAID"
+                      ? "ĐÃ XÁC NHẬN"
+                      : passenger.payment_status === "CANCELLED_UNPAID"
+                        ? "ĐÃ HỦY - CHƯA THU TIỀN"
+                        : "CHƯA THANH TOÁN"}
                   </span>
                 </td>
                 <td className="py-4 px-4">
-                  <span
-                    className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                      p.checkin_status === "CHECKED_IN"
-                        ? "bg-sky-100 text-sky-800"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {p.checkin_status === "CHECKED_IN"
-                      ? "ĐÃ LÊN XE (CHECKED_IN)"
-                      : "CHỜ KHÁCH"}
-                  </span>
+                  {passenger.payment_status === "PENDING" ? (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busyCode === passenger.booking_code}
+                        onClick={() => handleBookingAction(passenger.booking_code, "confirm")}
+                        className="rounded-lg bg-emerald-600 px-3 py-2 font-bold text-white disabled:opacity-50"
+                      >
+                        Xác nhận
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyCode === passenger.booking_code}
+                        onClick={() => handleBookingAction(passenger.booking_code, "reject")}
+                        className="rounded-lg bg-error px-3 py-2 font-bold text-white disabled:opacity-50"
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-on-surface-variant">Đã xử lý</span>
+                  )}
                 </td>
               </tr>
             ))}

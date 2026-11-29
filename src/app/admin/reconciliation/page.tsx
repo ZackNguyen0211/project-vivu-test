@@ -11,7 +11,7 @@ export default async function AdminReconciliationPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold text-on-surface">
-          Đối soát Giao dịch (SePay VietQR & MoMo) & Duyệt Hoàn Tiền
+          Đối soát thanh toán tiền mặt & Duyệt hoàn tiền
         </h1>
         <p className="text-xs text-on-surface-variant mt-1">
           Xác nhận hoàn tiền các đơn <code>CANCELLED_PENDING_REFUND</code> sang{" "}
