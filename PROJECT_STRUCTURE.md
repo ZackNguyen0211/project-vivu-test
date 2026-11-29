@@ -100,7 +100,7 @@ Migrations cục bộ hiện có:
 ### SePay Sandbox
 
 - Sao chép các biến SePay Sandbox trong `.env.example` vào môi trường chạy ứng dụng; chỉ dùng Merchant ID/Secret Key của Sandbox.
-- Trong SePay, cấu hình IPN URL thành `https://<domain>/api/payments/sepay/ipn` và đặt cùng giá trị IPN secret với `SEPAY_IPN_SECRET_KEY`.
+- Trên Vercel, đặt `APP_URL=https://project-vivu-test.vercel.app`; trong SePay, cấu hình IPN URL thành `https://project-vivu-test.vercel.app/api/payments/sepay/ipn` và đặt cùng giá trị IPN secret với `SEPAY_IPN_SECRET_KEY`.
 - Khi chạy cục bộ, SePay cần gọi được IPN qua URL HTTPS công khai (ví dụ tunnel); `APP_URL` là URL người dùng được chuyển về sau khi thao tác thanh toán.
 - QR và giao dịch Sandbox không chuyển tiền thật. Trang kết quả chỉ chuyển tới vé sau khi IPN hợp lệ xác nhận mã đơn và số tiền.
 

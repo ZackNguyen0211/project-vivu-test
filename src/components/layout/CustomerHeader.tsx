@@ -5,6 +5,7 @@ import React, { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 
 const NAV_ITEMS = [
   { label: "Trang chủ", href: "/" },
@@ -74,20 +75,48 @@ export default function CustomerHeader() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user) {
+    let active = true;
+    let currentUserId: string | null = null;
+
+    const updateAccount = (user: User | null) => {
+      currentUserId = user?.id ?? null;
+      if (!user) {
         setDisplayName("");
         setRole("");
         return;
       }
-      const { data: profile } = await supabase
-        .from("users")
-        .select("full_name, role")
-        .eq("id", data.user.id)
-        .maybeSingle();
-      setDisplayName(profile?.full_name || data.user.email || "Tài khoản");
-      setRole(profile?.role || "USER");
+
+      setDisplayName(user.email || "Tài khoản");
+      setRole("USER");
+
+      queueMicrotask(() => {
+        void supabase
+          .from("users")
+          .select("full_name, role")
+          .eq("id", user.id)
+          .maybeSingle()
+          .then(({ data: profile, error }) => {
+            if (!active || currentUserId !== user.id) return;
+            if (error) {
+              console.error("Unable to load the signed-in user profile:", error.message);
+              return;
+            }
+            setDisplayName(profile?.full_name || user.email || "Tài khoản");
+            setRole(profile?.role || "USER");
+          });
+      });
+    };
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      updateAccount(session?.user ?? null);
     });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleLogout = async () => {
