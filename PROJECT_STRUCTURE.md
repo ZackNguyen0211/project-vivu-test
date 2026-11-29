@@ -53,6 +53,9 @@ supabase/
 | `/operator/seat-manifest` | `src/app/operator/seat-manifest/page.tsx` | `getTripManifestPassengers` |
 | `/api/auth/callback` | `src/app/api/auth/callback/route.ts` | Supabase OAuth/email callback |
 | `/api/bookings/create` | `src/app/api/bookings/create/route.ts` | RPC `create_pending_booking` |
+| `/api/payments/sepay/checkout` | `src/app/api/payments/sepay/checkout/route.ts` | Tạo checkout SePay Sandbox từ booking đã giữ ghế |
+| `/api/payments/sepay/ipn` | `src/app/api/payments/sepay/ipn/route.ts` | Xác thực IPN và xác nhận payment/booking |
+| `/api/payments/sepay/status` | `src/app/api/payments/sepay/status/route.ts` | Client kiểm tra trạng thái thanh toán của booking |
 | `/403` | `src/app/403/page.tsx` | Trang từ chối truy cập |
 
 `src/app/layout.tsx` là root layout; `(customer)`, `admin`, `operator` có layout riêng. Route group `(customer)` không xuất hiện trong URL.
@@ -64,7 +67,7 @@ supabase/
 | Tạo/sửa trang hoặc chọn layout, component dùng chung | `.github/instructions/new-page.instructions.md`, route `page.tsx`, layout tương ứng |
 | Trang chủ / dữ liệu locations, routes, vouchers | `src/app/(customer)/page.tsx`, `src/services/home.service.ts`, `src/types/home.ts` |
 | Search, seat selection, booking | `src/services/booking.service.ts`, `src/types/booking.ts`, `src/app/api/bookings/create/route.ts` |
-| Payment/VietQR | `src/components/checkout/CheckoutPaymentClient.tsx`, `src/lib/payment/sepay.ts`; webhook chưa có API route trong cây hiện tại |
+| Payment/VietQR | `src/components/checkout/CheckoutPaymentClient.tsx`, `src/lib/payment/sepay.ts`, `/api/payments/sepay/*`; sandbox chỉ, xác nhận qua IPN |
 | Ticket lookup/QR | `src/app/(customer)/bookings/lookup/page.tsx`, `src/app/(customer)/bookings/[code]/page.tsx`, `src/components/ticket/` |
 | Operator portal | `src/services/operator.service.ts`, `src/types/portal.ts`, `src/types/tms.ts`, `src/components/operator/` |
 | Admin dashboard/reconciliation | `src/services/admin.service.ts`, `src/types/portal.ts`, `src/components/layout/PortalShell.tsx` |
@@ -92,6 +95,14 @@ Migrations cục bộ hiện có:
 5. `202611200005_assign_manual_demo_roles.sql` — gán role cho tài khoản tạo thủ công.
 6. `202611200006_create_partner_applications.sql` — partner applications và RPC submit.
 7. `202611200007_complete_booking_seat_locking.sql` — unique trip/seat và RPC tạo booking PENDING/lock 10 phút.
+8. `202611260001_sepay_sandbox_payment.sql` — khởi tạo payment SePay, xác nhận IPN idempotent và phát hành QR vé sau khi thanh toán.
+
+### SePay Sandbox
+
+- Sao chép các biến SePay Sandbox trong `.env.example` vào môi trường chạy ứng dụng; chỉ dùng Merchant ID/Secret Key của Sandbox.
+- Trong SePay, cấu hình IPN URL thành `https://<domain>/api/payments/sepay/ipn` và đặt cùng giá trị IPN secret với `SEPAY_IPN_SECRET_KEY`.
+- Khi chạy cục bộ, SePay cần gọi được IPN qua URL HTTPS công khai (ví dụ tunnel); `APP_URL` là URL người dùng được chuyển về sau khi thao tác thanh toán.
+- QR và giao dịch Sandbox không chuyển tiền thật. Trang kết quả chỉ chuyển tới vé sau khi IPN hợp lệ xác nhận mã đơn và số tiền.
 
 Có file migration trong workspace **không chứng minh migration đã chạy ở Supabase live**. Xác minh trạng thái triển khai qua migration history/dashboard của môi trường tương ứng; không suy đoán từ `.env.local`.
 

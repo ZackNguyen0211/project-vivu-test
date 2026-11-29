@@ -39,7 +39,7 @@ applyTo: "src/app/**/page.tsx"
 | `@/components/home/ValuePropsSection` | Không props |
 | `@/components/search/SearchScheduleClient` | `{ initialTrips, fromCity, toCity, dateStr }` |
 | `@/components/seats/SeatSelectionClient` | `{ trip: TripSearchResult, seats: SeatCell[] }` |
-| `@/components/checkout/CheckoutPaymentClient` | `{ tripId, seatList, pickupStopId, dropoffStopId, amount }` |
+| `@/components/checkout/CheckoutPaymentClient` | `{ tripId, seatList, pickupStopId, dropoffStopId, amount, returnBookingCode?, paymentReturn? }` |
 | `@/components/ticket/ElectronicTicketClient` | `{ ticket: ElectronicTicketData }` |
 | `@/components/partner/PartnerRegistrationClient` | Không props |
 | `@/components/operator/OperatorTripsClient` | `{ initialTrips: OperatorTripRow[] }` |
@@ -49,13 +49,13 @@ applyTo: "src/app/**/page.tsx"
 | Import | Export chính |
 |---|---|
 | `@/services/home.service` | `getActiveLocations`, `getPopularRoutes`, `getFeaturedOperators`, `getPromotionalVouchers`, `getCustomerTestimonials` |
-| `@/services/booking.service` | `searchAvailableTrips`, `getTripSeatMap`, `getElectronicTicketByCode`, `buildSepayVietQrUrl` |
+| `@/services/booking.service` | `searchAvailableTrips`, `getTripSeatMap`, `getElectronicTicketByCode` |
 | `@/services/operator.service` | `getOperatorScheduleTrips`, `getTripManifestPassengers(tripId)` |
 | `@/services/admin.service` | `getAdminPlatformOperators`, `getAdminReconciliationPayouts` |
 
 ## Libs và types
 - Supabase: `@/lib/supabase/client`, `server`, `admin`, `config`.
-- Payment: `@/lib/payment/sepay.buildSepayVietQrUrl(params)`.
+- Payment: `@/lib/payment/sepay.createSepaySandboxCheckout(params)`; server-only and Sandbox-only.
 - Routing: `src/proxy.ts` export `proxy(request)` và `config`.
 - Types: `@/types/home`, `booking`, `portal`, `tms`.
 

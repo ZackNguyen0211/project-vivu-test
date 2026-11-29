@@ -404,24 +404,6 @@ export async function getTripSeatMap(tripId: string): Promise<{
 }
 
 /**
- * PLACEHOLDER: Sinh URL ảnh QR động chuẩn SePay VietQR
- */
-export function buildSepayVietQrUrl(params: {
-  bankName?: string;
-  accountNo?: string;
-  amount: number;
-  bookingCode: string;
-}): string {
-  const bank = params.bankName || "MBBank";
-  const acc = params.accountNo || "0912345678999";
-  return `https://qr.sepay.vn/img?bank=${encodeURIComponent(
-    bank
-  )}&acc=${encodeURIComponent(acc)}&template=compact&amount=${
-    params.amount
-  }&des=${encodeURIComponent(params.bookingCode)}`;
-}
-
-/**
  * PLACEHOLDER: Lấy thông tin Vé điện tử bằng booking_code (GET /api/v1/bookings/lookup)
  */
 export async function getElectronicTicketByCode(
@@ -459,7 +441,13 @@ export async function getElectronicTicketByCode(
     console.error("Supabase ticket lookup failed:", error.message);
     throw new Error("Unable to retrieve the requested ticket.");
   }
-  if (!data) return null;
+  if (
+    !data ||
+    !["PAID", "CHECKED_IN"].includes(data.status) ||
+    !data.qr_token
+  ) {
+    return null;
+  }
 
   const trip: any = data.trips;
   const route: any = trip?.routes;

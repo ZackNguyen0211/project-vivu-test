@@ -11,7 +11,6 @@ const NAV_ITEMS = [
   { label: "Tìm chuyến & Đặt vé", href: "/search" },
   { label: "Tra cứu vé", href: "/bookings/lookup" },
   { label: "Vé của tôi", href: "/me/bookings" },
-  { label: "Ưu đãi & Khuyến mãi", href: "#vouchers" },
   { label: "Đối tác Nhà xe", href: "/partner/register" },
 ];
 
