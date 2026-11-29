@@ -34,7 +34,9 @@ function NavLinks({
             href={item.href}
             onClick={onItemClick}
             className={`${
-              isMobile ? "px-3 py-2.5" : "px-3 py-2 transition-colors"
+              isMobile
+                ? "px-3 py-2.5"
+                : "flex-none whitespace-nowrap px-2 py-2 transition-colors"
             } text-[13px] rounded-lg ${
               isActive
                 ? "bg-surface-container text-primary-container font-semibold"
@@ -57,7 +59,9 @@ function NavLinksFallback({ isMobile = false }: { isMobile?: boolean }) {
           key={item.href}
           href={item.href}
           className={`${
-            isMobile ? "px-3 py-2.5" : "px-3 py-2 transition-colors"
+            isMobile
+              ? "px-3 py-2.5"
+              : "flex-none whitespace-nowrap px-2 py-2 transition-colors"
           } text-[13px] rounded-lg text-on-surface-variant hover:text-on-surface font-medium`}
         >
           {item.label}
@@ -130,8 +134,8 @@ export default function CustomerHeader() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
       <div className="h-18 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         {/* Logo & Desktop Nav */}
-        <div className="flex items-center gap-4">
-          <Link href="/" className="flex items-center gap-1.5 group">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Link href="/" className="group flex shrink-0 items-center gap-1.5">
             <div className="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center shadow-sm">
               <span className="material-symbols-outlined text-secondary-container text-[22px]">
                 directions_bus
@@ -147,7 +151,10 @@ export default function CustomerHeader() {
             </div>
           </Link>
 
-          <nav className="hidden xl:flex items-center gap-0.5">
+          <nav
+            aria-label="Điều hướng chính"
+            className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto md:flex"
+          >
             <Suspense fallback={<NavLinksFallback />}>
               <NavLinks />
             </Suspense>
@@ -155,8 +162,8 @@ export default function CustomerHeader() {
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2">
-          <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-container-low text-[11px] font-semibold text-on-surface">
+        <div className="flex shrink-0 items-center gap-1 lg:gap-2">
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-surface-container-low text-[11px] font-semibold text-on-surface">
             <span className="material-symbols-outlined text-on-surface-variant text-base">
               payments
             </span>
@@ -170,7 +177,7 @@ export default function CustomerHeader() {
 
           <a
             href="tel:19006868"
-            className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-container transition-colors"
+            className="hidden 2xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-container transition-colors"
           >
             <span className="material-symbols-outlined text-secondary text-[18px]">
               support_agent
@@ -184,33 +191,36 @@ export default function CustomerHeader() {
           </a>
 
           {displayName ? (
-            <div className="hidden sm:flex items-center gap-1.5">
-              {role === "ADMIN" ? (
-                <Link href="/admin/dashboard" className="min-h-9 px-2.5 rounded-lg bg-surface-container text-[11px] font-bold inline-flex items-center">
-                  Admin
-                </Link>
-              ) : role === "OPERATOR" ? (
-                <Link href="/operator/trips" className="min-h-9 px-2.5 rounded-lg bg-surface-container text-[11px] font-bold inline-flex items-center">
-                  Nhà xe
-                </Link>
-              ) : (
-                <Link href="/me/bookings" className="min-h-9 px-2.5 rounded-lg bg-surface-container text-[11px] font-bold inline-flex items-center">
-                  Vé của tôi
-                </Link>
-              )}
-              <button type="button" onClick={handleLogout} className="min-h-9 px-2.5 rounded-lg text-[11px] font-bold text-error">
+            <div className="hidden min-w-0 items-center gap-1 md:flex">
+              <Link
+                href={
+                  role === "ADMIN"
+                    ? "/admin/dashboard"
+                    : role === "OPERATOR"
+                      ? "/operator/trips"
+                      : "/me/bookings"
+                }
+                title={displayName}
+                className="inline-flex min-h-9 max-w-36 items-center gap-1 rounded-lg bg-surface-container px-2 lg:px-2.5 text-[11px] font-bold"
+              >
+                <span className="material-symbols-outlined shrink-0 text-base">
+                  account_circle
+                </span>
+                <span className="truncate">{displayName}</span>
+              </Link>
+              <button type="button" onClick={handleLogout} className="min-h-9 shrink-0 rounded-lg px-1.5 lg:px-2.5 text-[10px] lg:text-[11px] font-bold text-error">
                 Đăng xuất
               </button>
             </div>
           ) : (
             <Link
               href="/login"
-              className="hidden sm:flex min-h-10 items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-[#1e3e62] transition-colors shadow-sm text-xs font-semibold"
+              className="hidden md:flex min-h-9 max-w-36 items-center gap-1.5 rounded-lg bg-primary-container px-2 lg:px-3 text-on-primary hover:bg-[#1e3e62] transition-colors shadow-sm text-[11px] font-semibold"
             >
               <span className="material-symbols-outlined text-secondary-container text-[18px]">
                 stars
               </span>
-              <span>ViVuClub / Đăng nhập</span>
+              <span className="truncate">ViVuClub / Đăng nhập</span>
             </Link>
           )}
 
@@ -218,7 +228,7 @@ export default function CustomerHeader() {
             type="button"
             aria-label="Mở menu"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="xl:hidden min-h-10 min-w-10 p-2 rounded-lg hover:bg-surface-container text-on-surface"
+            className="md:hidden min-h-10 min-w-10 p-2 rounded-lg hover:bg-surface-container text-on-surface"
           >
             <span className="material-symbols-outlined text-[22px]">
               {mobileMenuOpen ? "close" : "menu"}
@@ -229,8 +239,26 @@ export default function CustomerHeader() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="xl:hidden fixed inset-x-0 top-18 bg-surface-container-lowest shadow-xl px-4 py-4 border-t border-outline-variant/30">
+        <div className="md:hidden fixed inset-x-0 top-18 bg-surface-container-lowest shadow-xl px-4 py-4 border-t border-outline-variant/30">
           <nav className="flex flex-col gap-1.5">
+            {displayName && (
+              <Link
+                href={
+                  role === "ADMIN"
+                    ? "/admin/dashboard"
+                    : role === "OPERATOR"
+                      ? "/operator/trips"
+                      : "/me/bookings"
+                }
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex min-h-10 items-center gap-2 rounded-lg bg-surface-container px-3 py-2.5 text-[13px] font-bold text-primary-container"
+              >
+                <span className="material-symbols-outlined text-lg">
+                  account_circle
+                </span>
+                <span className="truncate">{displayName}</span>
+              </Link>
+            )}
             <Suspense fallback={<NavLinksFallback isMobile />}>
               <NavLinks
                 isMobile
