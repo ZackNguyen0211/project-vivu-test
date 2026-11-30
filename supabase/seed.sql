@@ -111,3 +111,103 @@ values
   ('a0000000-0000-0000-0000-000000000002','STL-202611-W3-TBUOI','10000000-0000-0000-0000-000000000002','ACB • 190888999','11/11/2026 - 17/11/2026',1890,685000000,37675000,9200000,638125000,'MATCHED_100','READY_TO_PAY'),
   ('a0000000-0000-0000-0000-000000000003','STL-202611-W3-SAOVIET','10000000-0000-0000-0000-000000000003','BIDV • 3141000667788','11/11/2026 - 17/11/2026',1120,412000000,20600000,4500000,386900000,'DISCREPANCY','HOLD')
 on conflict (id) do update set net_payout=excluded.net_payout,status=excluded.status;
+
+-- FUTA demo routes and trips: distributed evenly from 2026-12-03 to 2026-12-31 (Vietnam time).
+insert into public.routes (id, operator_id, departure_province, destination_province, estimated_duration_minutes, base_price,
+  highway_note, coach_label, badge_text, is_hot, description, image_url, amenities, daily_trips_count)
+values
+  ('31000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','TP. Hồ Chí Minh','Phan Thiết (Bình Thuận)',165,180000,'Cao tốc Dầu Giây - Phan Thiết','Xe giường nằm 36 chỗ','Cao tốc thông suốt',false,'Tuyến FUTA kết nối TP. Hồ Chí Minh với trung tâm Phan Thiết.','https://images.unsplash.com/photo-1570125909232-eb263c188f7e','[{"icon":"wifi","label":"WiFi"},{"icon":"power","label":"Cổng sạc"}]'::jsonb,2),
+  ('31000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','TP. Hồ Chí Minh','Nha Trang (Khánh Hòa)',435,320000,'Cao tốc Cam Lâm','Xe giường nằm 36 chỗ','Tuyến biển miền Trung',false,'Tuyến đêm từ TP. Hồ Chí Minh đến Nha Trang.','https://images.unsplash.com/photo-1541410965313-d53b3c16ef17','[{"icon":"wifi","label":"WiFi"},{"icon":"water_drop","label":"Nước suối"}]'::jsonb,2),
+  ('31000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000001','TP. Hồ Chí Minh','Vũng Tàu (BR-VT)',120,160000,'Cao tốc Long Thành','Limousine 22 chỗ','Đi nhanh cuối tuần',false,'Nhiều khung giờ trong ngày, kết nối trung tâm TP. Hồ Chí Minh và Vũng Tàu.','https://images.unsplash.com/photo-1544620347-c4fd4a3d5957','[{"icon":"airline_seat_recline_extra","label":"Ghế ngả"},{"icon":"power","label":"Cổng sạc"}]'::jsonb,2),
+  ('31000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000001','Hà Nội','Sa Pa (Lào Cai)',330,350000,'Cao tốc Nội Bài - Lào Cai','Xe giường nằm 36 chỗ','Khám phá Tây Bắc',false,'Tuyến Hà Nội - Sa Pa với các chuyến sáng và tối.','https://images.unsplash.com/photo-1494515843206-f3117d3f3b57','[{"icon":"landscape","label":"Cửa sổ ngắm cảnh"},{"icon":"wifi","label":"WiFi"}]'::jsonb,2),
+  ('31000000-0000-0000-0000-000000000005','10000000-0000-0000-0000-000000000001','Hà Nội','Đà Nẵng',840,450000,'Cao tốc Bắc - Nam','Xe giường nằm 45 chỗ','Xuyên Việt',false,'Hành trình đường dài Hà Nội - Đà Nẵng với xe giường nằm.','https://images.unsplash.com/photo-1530789253388-582c481c54b0','[{"icon":"wifi","label":"WiFi"},{"icon":"water_drop","label":"Nước suối"},{"icon":"power","label":"Cổng sạc"}]'::jsonb,2)
+on conflict (id) do update set operator_id=excluded.operator_id,departure_province=excluded.departure_province,
+  destination_province=excluded.destination_province,estimated_duration_minutes=excluded.estimated_duration_minutes,
+  base_price=excluded.base_price,highway_note=excluded.highway_note,coach_label=excluded.coach_label,
+  badge_text=excluded.badge_text,is_hot=excluded.is_hot,description=excluded.description,image_url=excluded.image_url,
+  amenities=excluded.amenities,daily_trips_count=excluded.daily_trips_count;
+
+insert into public.route_stops (id, route_id, location_id, stop_type, offset_minutes, station_name, address)
+values
+  ('41000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000008','PICKUP',0,'Bến xe Mỹ Đình','Lê Đức Thọ, Nam Từ Liêm'),
+  ('41000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000010','DROPOFF',360,'Bến xe Khách Hà Giang','Đường 19/5, Phường Nguyễn Trãi'),
+  ('41000000-0000-0000-0000-000000000003','31000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','PICKUP',0,'Bến xe Miền Đông mới','501 Hoàng Hữu Nam, TP. Thủ Đức'),
+  ('41000000-0000-0000-0000-000000000004','31000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000005','DROPOFF',165,'Bến xe Bắc Phan Thiết','Nguyễn Đình Chiểu, Hàm Tiến'),
+  ('41000000-0000-0000-0000-000000000005','31000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','PICKUP',0,'Bến xe Miền Đông mới','501 Hoàng Hữu Nam, TP. Thủ Đức'),
+  ('41000000-0000-0000-0000-000000000006','31000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000006','DROPOFF',435,'Bến xe Phía Nam Nha Trang','Km6 Đường 23/10, Vĩnh Trung'),
+  ('41000000-0000-0000-0000-000000000007','31000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000001','PICKUP',0,'Bến xe Miền Đông mới','501 Hoàng Hữu Nam, TP. Thủ Đức'),
+  ('41000000-0000-0000-0000-000000000008','31000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000007','DROPOFF',120,'Bến xe Vũng Tàu','Nam Kỳ Khởi Nghĩa, Phường Thắng Tam'),
+  ('41000000-0000-0000-0000-000000000009','31000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000008','PICKUP',0,'Bến xe Mỹ Đình','Lê Đức Thọ, Nam Từ Liêm'),
+  ('41000000-0000-0000-0000-000000000010','31000000-0000-0000-0000-000000000004','20000000-0000-0000-0000-000000000009','DROPOFF',330,'Bến xe Trung tâm Sa Pa','Quốc lộ 4D, Sa Pa'),
+  ('41000000-0000-0000-0000-000000000011','31000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000008','PICKUP',0,'Bến xe Mỹ Đình','Lê Đức Thọ, Nam Từ Liêm'),
+  ('41000000-0000-0000-0000-000000000012','31000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000011','DROPOFF',840,'Bến xe Trung tâm Đà Nẵng','Tôn Đức Thắng, Liên Chiểu')
+on conflict (id) do update set route_id=excluded.route_id,location_id=excluded.location_id,
+  stop_type=excluded.stop_type,offset_minutes=excluded.offset_minutes,station_name=excluded.station_name,address=excluded.address;
+
+insert into public.coaches (id, operator_id, license_plate, coach_type, seat_layout_json, status)
+values
+  ('51000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','51B-900.01','LIMOUSINE_22','{"decks":2,"rows_per_deck":11}'::jsonb,'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','51B-900.02','SLEEPER_36','{"decks":2,"rows":18}'::jsonb,'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000001','51B-900.03','SLEEPER_36','{"decks":2,"rows":18}'::jsonb,'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000001','51B-900.04','LIMOUSINE_22','{"decks":2,"rows_per_deck":11}'::jsonb,'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000005','10000000-0000-0000-0000-000000000001','51B-900.05','SLEEPER_36','{"decks":2,"rows":18}'::jsonb,'ACTIVE'),
+  ('51000000-0000-0000-0000-000000000006','10000000-0000-0000-0000-000000000001','51B-900.06','SEATER_45','{"decks":1,"rows":15}'::jsonb,'ACTIVE')
+on conflict (id) do update set operator_id=excluded.operator_id,license_plate=excluded.license_plate,
+  coach_type=excluded.coach_type,seat_layout_json=excluded.seat_layout_json,status=excluded.status;
+
+with route_slots (route_id, coach_id, slot_hour, slot_minute, duration_minutes, weekday_price, weekend_price) as (
+  values
+    -- Tuyến 30000000-...-0001 (Sáng & Tối)
+    ('30000000-0000-0000-0000-000000000001'::uuid,'50000000-0000-0000-0000-000000000001'::uuid, 7,  0, 390, 450000, 480000),
+    ('30000000-0000-0000-0000-000000000001'::uuid,'50000000-0000-0000-0000-000000000001'::uuid, 21, 0, 390, 450000, 480000),
+    -- Tuyến 30000000-...-0006: Hà Nội -> Hà Giang (Sáng & Tối)
+    ('30000000-0000-0000-0000-000000000006'::uuid,'51000000-0000-0000-0000-000000000001'::uuid, 8,  0, 360, 300000, 320000),
+    ('30000000-0000-0000-0000-000000000006'::uuid,'51000000-0000-0000-0000-000000000001'::uuid, 20, 0, 360, 300000, 320000),
+    -- Tuyến 31000000-...-0001: TP.HCM -> Phan Thiết (Sáng & Chiều)
+    ('31000000-0000-0000-0000-000000000001'::uuid,'51000000-0000-0000-0000-000000000002'::uuid, 7, 30, 165, 180000, 190000),
+    ('31000000-0000-0000-0000-000000000001'::uuid,'51000000-0000-0000-0000-000000000002'::uuid, 15,30, 165, 180000, 190000),
+    -- Tuyến 31000000-...-0002: TP.HCM -> Nha Trang (Tối & Đêm)
+    ('31000000-0000-0000-0000-000000000002'::uuid,'51000000-0000-0000-0000-000000000003'::uuid, 18,30, 435, 320000, 340000),
+    ('31000000-0000-0000-0000-000000000002'::uuid,'51000000-0000-0000-0000-000000000003'::uuid, 21, 0, 435, 320000, 340000),
+    -- Tuyến 31000000-...-0003: TP.HCM -> Vũng Tàu (Sáng & Chiều)
+    ('31000000-0000-0000-0000-000000000003'::uuid,'51000000-0000-0000-0000-000000000004'::uuid, 8,  0, 120, 160000, 170000),
+    ('31000000-0000-0000-0000-000000000003'::uuid,'51000000-0000-0000-0000-000000000004'::uuid, 15, 0, 120, 160000, 170000),
+    -- Tuyến 31000000-...-0004: Hà Nội -> Sa Pa (Sáng & Tối)
+    ('31000000-0000-0000-0000-000000000004'::uuid,'51000000-0000-0000-0000-000000000005'::uuid, 7,  0, 330, 350000, 370000),
+    ('31000000-0000-0000-0000-000000000004'::uuid,'51000000-0000-0000-0000-000000000005'::uuid, 21,30, 330, 350000, 370000),
+    -- Tuyến 31000000-...-0005: Hà Nội -> Đà Nẵng (Sáng & Tối)
+    ('31000000-0000-0000-0000-000000000005'::uuid,'51000000-0000-0000-0000-000000000006'::uuid, 8,  0, 840, 450000, 480000),
+    ('31000000-0000-0000-0000-000000000005'::uuid,'51000000-0000-0000-0000-000000000006'::uuid, 19,30, 840, 450000, 480000)
+),
+date_range as (
+  select gs::date as trip_date
+  from generate_series('2026-12-03'::date, '2026-12-31'::date, '1 day'::interval) as gs
+),
+generated_schedule as (
+  select
+    row_number() over (order by d.trip_date, rs.route_id, rs.slot_hour, rs.slot_minute) as seq_num,
+    rs.route_id,
+    rs.coach_id,
+    (d.trip_date + make_time(rs.slot_hour, rs.slot_minute, 0)) at time zone 'Asia/Ho_Chi_Minh' as departure_time,
+    rs.duration_minutes,
+    case
+      when extract(isodow from d.trip_date) in (5, 6, 7) then rs.weekend_price
+      else rs.weekday_price
+    end as ticket_price
+  from date_range d
+  cross join route_slots rs
+)
+insert into public.trips (id, trip_code, route_id, coach_id, departure_time, arrival_time, ticket_price, status)
+select
+  ('61000000-0000-0000-0000-' || lpad(seq_num::text, 12, '0'))::uuid as id,
+  'DEMO-FUTA-' || lpad(seq_num::text, 3, '0') as trip_code,
+  route_id,
+  coach_id,
+  departure_time,
+  departure_time + make_interval(mins => duration_minutes) as arrival_time,
+  ticket_price,
+  'SCHEDULED' as status
+from generated_schedule
+on conflict (id) do update set trip_code=excluded.trip_code,route_id=excluded.route_id,
+  coach_id=excluded.coach_id,departure_time=excluded.departure_time,arrival_time=excluded.arrival_time,
+  ticket_price=excluded.ticket_price,status=excluded.status;

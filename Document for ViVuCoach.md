@@ -98,7 +98,7 @@ Database setup consists of three ordered migrations plus a separate optional dem
 | `supabase/migrations/202611200001_core_schema.sql` | Core tables, RLS policies, cash-only payment constraint, and unique `(trip_id, seat_code)` index |
 | `supabase/migrations/202611200002_auth_partner.sql` | User profile trigger, partner applications, and optional demo accounts |
 | `supabase/migrations/202611200003_cash_booking.sql` | Booking, seat-locking, and cash confirmation/rejection RPC functions |
-| `supabase/seed.sql` | Demo operators, routes, trips, bookings, and related records |
+| `supabase/seed.sql` | Demo operators, routes, bookings, and related records; includes 30 rolling future FUTA trips across seven routes and 22/36/45-seat coaches |
 
 ## 6. Main RPC functions
 
