@@ -36,7 +36,7 @@ function NavLinks({
             className={`${
               isMobile
                 ? "px-3 py-2.5"
-                : "flex-none whitespace-nowrap px-2 py-2 transition-colors"
+                : "flex min-h-10 flex-none items-center whitespace-nowrap px-2.5 py-2 transition-colors"
             } text-xs rounded-lg ${
               isActive
                 ? "bg-surface-container text-primary-container font-semibold"
@@ -61,7 +61,7 @@ function NavLinksFallback({ isMobile = false }: { isMobile?: boolean }) {
           className={`${
             isMobile
               ? "px-3 py-2.5"
-              : "flex-none whitespace-nowrap px-2 py-2 transition-colors"
+              : "flex min-h-10 flex-none items-center whitespace-nowrap px-2.5 py-2 transition-colors"
           } text-xs rounded-lg text-on-surface-variant hover:text-on-surface font-medium`}
         >
           {item.label}
@@ -133,33 +133,30 @@ export default function CustomerHeader() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
       <div className="h-18 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-        {/* Logo & Desktop Nav */}
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <Link href="/" className="group flex shrink-0 items-center gap-1.5">
-            <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center shadow-sm">
-              <span className="material-symbols-outlined text-secondary-container text-xl">
-                directions_bus
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-display text-lg tracking-tight font-bold text-primary-container leading-none">
-                ViVu<span className="text-secondary-container">Coach</span>
-              </span>
-              <span className="text-[8px] font-bold text-on-surface-variant tracking-wider uppercase mt-1">
-                Premium Mobility
-              </span>
-            </div>
-          </Link>
+        <Link href="/" className="group flex shrink-0 items-center gap-1.5">
+          <div className="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center shadow-sm">
+            <span className="material-symbols-outlined text-secondary-container text-xl">
+              directions_bus
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-display text-lg tracking-tight font-bold text-primary-container leading-none">
+              ViVu<span className="text-secondary-container">Coach</span>
+            </span>
+            <span className="text-[8px] font-bold text-on-surface-variant tracking-wider uppercase mt-1">
+              Premium Mobility
+            </span>
+          </div>
+        </Link>
 
-          <nav
-            aria-label="Điều hướng chính"
-            className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto md:flex"
-          >
-            <Suspense fallback={<NavLinksFallback />}>
-              <NavLinks />
-            </Suspense>
-          </nav>
-        </div>
+        <nav
+          aria-label="Điều hướng chính"
+          className="hidden min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto md:flex xl:justify-center"
+        >
+          <Suspense fallback={<NavLinksFallback />}>
+            <NavLinks />
+          </Suspense>
+        </nav>
 
         {/* Right Actions */}
         <div className="flex shrink-0 items-center gap-1">
@@ -174,26 +171,26 @@ export default function CustomerHeader() {
                       : "/me/bookings"
                 }
                 title={displayName}
-                className="inline-flex min-h-8 max-w-32 items-center gap-1 rounded-lg bg-surface-container px-2 text-[10px] font-bold"
+                className="inline-flex min-h-10 max-w-32 items-center gap-1 rounded-lg bg-surface-container px-2 text-[10px] font-bold"
               >
                 <span className="material-symbols-outlined shrink-0 text-[15px]">
                   account_circle
                 </span>
                 <span className="truncate">{displayName}</span>
               </Link>
-              <button type="button" onClick={handleLogout} className="min-h-8 shrink-0 rounded-lg px-2 text-[10px] font-bold text-error">
+              <button type="button" onClick={handleLogout} className="min-h-10 shrink-0 rounded-lg px-2 text-[10px] font-bold text-error">
                 Đăng xuất
               </button>
             </div>
           ) : (
             <Link
               href="/login"
-              className="hidden md:flex min-h-8 max-w-32 items-center gap-1 rounded-lg bg-primary-container px-2 text-on-primary hover:bg-[#1e3e62] transition-colors shadow-sm text-[10px] font-semibold"
+              className="hidden md:flex min-h-10 items-center gap-1 rounded-lg bg-primary-container px-3 text-on-primary hover:bg-[#1e3e62] transition-colors shadow-sm text-[10px] font-semibold whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-secondary-container text-base">
                 stars
               </span>
-              <span className="truncate">ViVuClub / Đăng nhập</span>
+              <span>ViVuClub / Đăng nhập</span>
             </Link>
           )}
 

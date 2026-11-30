@@ -3,6 +3,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { PopularRouteItem } from "@/types/home";
 
 interface PopularRoutesSectionProps {
@@ -87,9 +88,13 @@ export default function PopularRoutesSection({
               >
                 {/* Card Top Image */}
                 <div className="relative h-48 w-full overflow-hidden">
-                  <div
-                    className="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500"
-                    style={{ backgroundImage: `url('${route.image_url}')` }}
+                  <Image
+                    src={route.image_url}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                    unoptimized
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary-container/85 via-transparent to-transparent" />
 

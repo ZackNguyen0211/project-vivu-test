@@ -186,6 +186,7 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 ### Services, types, and Supabase clients
 
 - Services centralize Supabase queries and map database rows into UI-facing types. Avoid duplicating the same query in pages and client components.
+- Public homepage data is cached with Next.js Cache Components for one hour and revalidated in the background; keep user-specific or booking availability data out of these cached services.
 - Shared domain types live in `src/types/`.
 - `src/lib/supabase/client.ts` is for browser access; `server.ts` is for server-side access; `admin.ts` is for trusted server-side service-role operations.
 - Never import the admin client into a client component or expose a service-role key to the browser.

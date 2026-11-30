@@ -6,6 +6,7 @@ import {
   TestimonialItem,
 } from "@/types/home";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { cacheLife } from "next/cache";
 
 /**
  * PLACEHOLDER 1: Lấy danh sách Tỉnh/Thành phố & Bến xe chuẩn từ bảng `locations`
@@ -13,6 +14,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
  * const { data } = await supabase.from('locations').select('*').order('province_name');
  */
 export async function getActiveLocations(): Promise<LocationItem[]> {
+  "use cache";
+  cacheLife("hours");
+
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     const { data, error } = await supabase
@@ -102,6 +106,9 @@ export async function getActiveLocations(): Promise<LocationItem[]> {
 export async function getPopularRoutes(
   departureFilter?: string
 ): Promise<PopularRouteItem[]> {
+  "use cache";
+  cacheLife("hours");
+
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     let query = supabase
@@ -249,6 +256,9 @@ export async function getPopularRoutes(
  * const { data } = await supabase.from('operators').select('*').eq('status', 'ACTIVE').limit(4);
  */
 export async function getFeaturedOperators(): Promise<OperatorSummary[]> {
+  "use cache";
+  cacheLife("hours");
+
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     const { data, error } = await supabase
@@ -330,6 +340,9 @@ export async function getFeaturedOperators(): Promise<OperatorSummary[]> {
  * PLACEHOLDER 4: Lấy đánh giá thực tế từ khách hàng đã hoàn thành chuyến đi
  */
 export async function getCustomerTestimonials(): Promise<TestimonialItem[]> {
+  "use cache";
+  cacheLife("hours");
+
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     const { data, error } = await supabase
