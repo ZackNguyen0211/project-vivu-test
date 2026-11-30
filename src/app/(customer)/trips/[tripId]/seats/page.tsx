@@ -1,5 +1,6 @@
 // src/app/(customer)/trips/[tripId]/seats/page.tsx
 import React, { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { getTripSeatMap } from "@/services/booking.service";
 import SeatSelectionClient from "@/components/seats/SeatSelectionClient";
 
@@ -9,9 +10,10 @@ export const instant = false;
 
 async function SeatSelectionContent({ params }: { params: ParamsType }) {
   const { tripId } = await params;
-  const { trip, seats } = await getTripSeatMap(tripId);
+  const result = await getTripSeatMap(tripId);
+  if (!result) notFound();
 
-  return <SeatSelectionClient trip={trip} seats={seats} />;
+  return <SeatSelectionClient trip={result.trip} seats={result.seats} />;
 }
 
 export default function TripSeatSelectionPage({

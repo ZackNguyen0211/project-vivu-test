@@ -124,7 +124,7 @@ Database setup consists of three ordered migrations plus a separate optional dem
 | Route | Page / API entry point | Main data source or component |
 | --- | --- | --- |
 | `/` | `src/app/(customer)/page.tsx` | `home.service.ts`; components in `src/components/home/` |
-| `/search` | `src/app/(customer)/search/page.tsx` | `searchAvailableTrips`; `SearchScheduleClient` |
+| `/search` | `src/app/(customer)/search/page.tsx` | `searchAvailableTrips`, `getActiveLocations`; `SearchScheduleClient` |
 | `/trips/[tripId]/seats` | `src/app/(customer)/trips/[tripId]/seats/page.tsx` | `getTripSeatMap`; `SeatSelectionClient` |
 | `/checkout` | `src/app/(customer)/checkout/page.tsx` | `CheckoutPaymentClient` |
 | `/bookings/lookup` | `src/app/(customer)/bookings/lookup/page.tsx` | `TicketLookupClient`; requires sign-in |
@@ -229,7 +229,7 @@ The demo accounts in the auth/partner migration are for local or presentation en
 ## 12. Security
 
 - Supabase Auth identifies the signed-in user.
-- The `proxy.ts` route guard redirects unauthenticated users and rejects role mismatches.
+- The `proxy.ts` route guard allows public ticket-code lookup, protects ticket details and account booking routes, and rejects role mismatches for admin/operator routes.
 - The operator RPC functions verify the operator role and operator ownership.
 - Booking and seat reads are restricted through Row Level Security.
 - The service-role key is server-only and must never use a `NEXT_PUBLIC_` prefix.

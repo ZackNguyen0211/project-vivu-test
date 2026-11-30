@@ -36,10 +36,11 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const pathname = request.nextUrl.pathname;
+  const isPublicTicketLookup = pathname === "/bookings/lookup";
   const isBookingFlow =
     pathname.startsWith("/trips/") ||
     pathname.startsWith("/checkout") ||
-    pathname.startsWith("/bookings/") ||
+    (pathname.startsWith("/bookings/") && !isPublicTicketLookup) ||
     pathname.startsWith("/me/");
   const isAdminRoute = pathname.startsWith("/admin/");
   const isOperatorRoute = pathname.startsWith("/operator/");

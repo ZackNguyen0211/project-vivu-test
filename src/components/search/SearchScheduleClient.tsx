@@ -3,7 +3,9 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CoachLayoutType, TripSearchResult } from "@/types/booking";
+import { LocationItem } from "@/types/home";
 import BookingStepHeader from "@/components/layout/BookingStepHeader";
 
 interface SearchScheduleClientProps {
@@ -11,6 +13,8 @@ interface SearchScheduleClientProps {
   fromCity: string;
   toCity: string;
   dateStr: string;
+  minDate: string;
+  locations: LocationItem[];
 }
 
 function formatSearchDate(dateStr: string) {
@@ -25,11 +29,28 @@ export default function SearchScheduleClient({
   fromCity,
   toCity,
   dateStr,
+  minDate,
+  locations,
 }: SearchScheduleClientProps) {
+  const router = useRouter();
+  const [searchFrom, setSearchFrom] = useState(fromCity);
+  const [searchTo, setSearchTo] = useState(toCity);
+  const [searchDate, setSearchDate] = useState(dateStr);
   const [selectedCoachTypes, setSelectedCoachTypes] = useState<CoachLayoutType[]>([]);
   const [timeSlot, setTimeSlot] = useState<"ALL" | "MORNING" | "NIGHT">("ALL");
   const [sortBy, setSortBy] = useState<"TIME_ASC" | "PRICE_ASC" | "RATING_DESC">("TIME_ASC");
   const formattedDate = useMemo(() => formatSearchDate(dateStr), [dateStr]);
+  const cityOptions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          fromCity,
+          toCity,
+          ...locations.map((location) => location.province_name),
+        ])
+      ),
+    [fromCity, toCity, locations]
+  );
 
   const toggleCoachType = (type: CoachLayoutType) => {
     setSelectedCoachTypes((prev) =>
@@ -58,6 +79,16 @@ export default function SearchScheduleClient({
       });
   }, [initialTrips, selectedCoachTypes, timeSlot, sortBy]);
 
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const params = new URLSearchParams({
+      from: searchFrom,
+      to: searchTo,
+      date: searchDate,
+    });
+    router.push(`/search?${params.toString()}`);
+  };
+
   return (
     <div className="min-h-screen bg-surface pb-16">
       <BookingStepHeader
@@ -67,6 +98,91 @@ export default function SearchScheduleClient({
       />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="lg:col-span-12 rounded-2xl border border-outline-variant/25 bg-surface-container-lowest p-4 shadow-xs sm:p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <span className="material-symbols-outlined text-secondary">
+              edit_location_alt
+            </span>
+            <h2 className="font-display text-sm font-bold text-on-surface">
+              Chỉnh sửa hành trình
+            </h2>
+          </div>
+
+          <form
+            onSubmit={handleSearchSubmit}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end"
+          >
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant lg:col-span-3">
+              Điểm đi
+              <select
+                aria-label="Điểm đi"
+                required
+                value={searchFrom}
+                onChange={(event) => setSearchFrom(event.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 text-sm font-medium text-on-surface outline-none transition focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/30"
+              >
+                {cityOptions.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="hidden items-end justify-center lg:col-span-1 lg:flex">
+              <button
+                type="button"
+                aria-label="Đổi điểm đi và điểm đến"
+                onClick={() => {
+                  setSearchFrom(searchTo);
+                  setSearchTo(searchFrom);
+                }}
+                className="mb-0.5 flex h-10 w-10 items-center justify-center rounded-full bg-surface-container text-primary-container transition-colors hover:bg-secondary-fixed"
+              >
+                <span className="material-symbols-outlined">swap_horiz</span>
+              </button>
+            </div>
+
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant lg:col-span-3">
+              Điểm đến
+              <select
+                aria-label="Điểm đến"
+                required
+                value={searchTo}
+                onChange={(event) => setSearchTo(event.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 text-sm font-medium text-on-surface outline-none transition focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/30"
+              >
+                {cityOptions.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant lg:col-span-3">
+              Ngày đi
+              <input
+                aria-label="Ngày đi"
+                type="date"
+                required
+                min={minDate}
+                value={searchDate}
+                onChange={(event) => setSearchDate(event.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 text-sm font-medium text-on-surface outline-none transition focus:border-secondary-container focus:ring-2 focus:ring-secondary-container/30"
+              />
+            </label>
+
+            <button
+              type="submit"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-secondary-container px-4 text-sm font-bold text-primary-container shadow-xs transition-colors hover:bg-secondary hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary lg:col-span-2"
+            >
+              <span className="material-symbols-outlined text-lg">search</span>
+              <span>Tìm chuyến xe</span>
+            </button>
+          </form>
+        </section>
+
         {/* Sidebar Bộ Lọc */}
         <aside className="lg:col-span-3 space-y-5">
           <div className="bg-surface-container-lowest rounded-2xl p-5 shadow-xs border border-outline-variant/25">

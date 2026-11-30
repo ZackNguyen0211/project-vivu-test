@@ -40,6 +40,68 @@ function coachLabel(coachType?: string): string {
   return "Ghế Ngồi 45 Chỗ";
 }
 
+const TRIP_SEARCH_SELECT = `
+  id, route_id, coach_id, departure_time, arrival_time, ticket_price,
+  routes!inner(departure_province, destination_province, estimated_duration_minutes, operator_id,
+    operators(id, name, rating, review_count_label),
+    route_stops(id, route_id, location_id, stop_type, offset_minutes, station_name, address)),
+  coaches!inner(coach_type, license_plate)
+`;
+
+function mapTripRow(
+  trip: any,
+  dateStr: string,
+  bookedSeatCount: number
+): TripSearchResult {
+  const route = trip.routes;
+  const operator = route?.operators;
+  const coach = trip.coaches;
+  const pickupStops = (route?.route_stops || [])
+    .filter((stop: any) => stop.stop_type === "PICKUP")
+    .map((stop: any) => ({
+      ...stop,
+      time_label: formatOffsetTime(trip.departure_time, stop.offset_minutes),
+    }));
+  const dropoffStops = (route?.route_stops || [])
+    .filter((stop: any) => stop.stop_type === "DROPOFF")
+    .map((stop: any) => ({
+      ...stop,
+      time_label: formatOffsetTime(
+        trip.departure_time,
+        route.estimated_duration_minutes
+      ),
+    }));
+  const totalSeats = seatTotal(coach?.coach_type);
+
+  return {
+    id: trip.id,
+    route_id: trip.route_id,
+    coach_id: trip.coach_id,
+    operator_id: operator?.id || route?.operator_id || "",
+    operator_name: operator?.name || "Nhà xe ViVu",
+    operator_rating: Number(operator?.rating || 0),
+    operator_reviews: 0,
+    license_plate: coach?.license_plate || "",
+    coach_type: coach?.coach_type || "SEATER_45",
+    coach_type_label: coachLabel(coach?.coach_type),
+    departure_province: route?.departure_province || "",
+    destination_province: route?.destination_province || "",
+    departure_station: pickupStops[0]?.station_name || "",
+    destination_station: dropoffStops[0]?.station_name || "",
+    departure_time: formatVietnamTime(trip.departure_time),
+    arrival_time: formatVietnamTime(trip.arrival_time),
+    departure_date: dateStr,
+    duration_label: `${Math.floor(route.estimated_duration_minutes / 60)}h ${route.estimated_duration_minutes % 60}m`,
+    ticket_price: Number(trip.ticket_price),
+    available_seats: Math.max(0, totalSeats - bookedSeatCount),
+    total_seats: totalSeats,
+    badges: ["Xác nhận tức thì", "Khung giờ linh hoạt"],
+    amenities: ["Nước suối", "Cổng sạc", "Điều hòa"],
+    pickup_stops: pickupStops,
+    dropoff_stops: dropoffStops,
+  };
+}
+
 /**
  * PLACEHOLDER: Tìm kiếm chuyến xe mở bán (GET /api/v1/public/trips/search)
  * Khi nối Supabase: Truy vấn bảng `trips` JOIN `routes`, `coaches`, `operators` và đếm `booking_seats`
@@ -57,13 +119,7 @@ export async function searchAvailableTrips(params: {
 
     const query = supabase
       .from("trips")
-      .select(`
-        id, route_id, coach_id, departure_time, arrival_time, ticket_price,
-        routes!inner(departure_province, destination_province, estimated_duration_minutes, operator_id,
-          operators(id, name, rating, review_count_label),
-          route_stops(id, route_id, location_id, stop_type, offset_minutes, station_name, address)),
-        coaches!inner(coach_type, license_plate)
-      `)
+      .select(TRIP_SEARCH_SELECT)
       .eq("routes.departure_province", fromCity)
       .eq("routes.destination_province", toCity)
       .gte("departure_time", `${dateStr}T00:00:00+07:00`)
@@ -82,51 +138,10 @@ export async function searchAvailableTrips(params: {
         .in("trip_id", tripIds);
 
       return data.map((trip: any) => {
-        const route = trip.routes;
-        const operator = route?.operators;
-        const coach = trip.coaches;
-        const pickupStops = (route?.route_stops || [])
-          .filter((stop: any) => stop.stop_type === "PICKUP")
-          .map((stop: any) => ({
-            ...stop,
-            time_label: formatOffsetTime(trip.departure_time, stop.offset_minutes),
-          }));
-        const dropoffStops = (route?.route_stops || [])
-          .filter((stop: any) => stop.stop_type === "DROPOFF")
-          .map((stop: any) => ({
-            ...stop,
-            time_label: formatOffsetTime(trip.departure_time, route.estimated_duration_minutes),
-          }));
-        const totalSeats = seatTotal(coach?.coach_type);
-        const bookedSeats = (seats || []).filter((seat) => seat.trip_id === trip.id).length;
-
-        return {
-          id: trip.id,
-          route_id: trip.route_id,
-          coach_id: trip.coach_id,
-          operator_id: operator?.id || route?.operator_id || "",
-          operator_name: operator?.name || "Nhà xe ViVu",
-          operator_rating: Number(operator?.rating || 0),
-          operator_reviews: 0,
-          license_plate: coach?.license_plate || "",
-          coach_type: coach?.coach_type || "SEATER_45",
-          coach_type_label: coachLabel(coach?.coach_type),
-          departure_province: route?.departure_province,
-          destination_province: route?.destination_province,
-          departure_station: pickupStops[0]?.station_name || "",
-          destination_station: dropoffStops[0]?.station_name || "",
-          departure_time: formatVietnamTime(trip.departure_time),
-          arrival_time: formatVietnamTime(trip.arrival_time),
-          departure_date: dateStr,
-          duration_label: `${Math.floor(route.estimated_duration_minutes / 60)}h ${route.estimated_duration_minutes % 60}m`,
-          ticket_price: Number(trip.ticket_price),
-          available_seats: Math.max(0, totalSeats - bookedSeats),
-          total_seats: totalSeats,
-          badges: ["Xác nhận tức thì", "Khung giờ linh hoạt"],
-          amenities: ["Nước suối", "Cổng sạc", "Điều hòa"],
-          pickup_stops: pickupStops,
-          dropoff_stops: dropoffStops,
-        } as TripSearchResult;
+        const bookedSeatCount = (seats || []).filter(
+          (seat) => seat.trip_id === trip.id
+        ).length;
+        return mapTripRow(trip, dateStr, bookedSeatCount);
       });
     }
   }
@@ -314,19 +329,36 @@ export async function searchAvailableTrips(params: {
 export async function getTripSeatMap(tripId: string): Promise<{
   trip: TripSearchResult;
   seats: SeatCell[];
-}> {
+} | null> {
   const supabase = await createServerSupabaseClient();
   if (supabase) {
-    const trips = await searchAvailableTrips({});
-    const trip = trips.find((item) => item.id === tripId) || trips[0];
-    if (!trip) throw new Error("Trip not found");
+    const { data: tripData, error: tripError } = await supabase
+      .from("trips")
+      .select(TRIP_SEARCH_SELECT)
+      .eq("id", tripId)
+      .in("status", ["SCHEDULED", "BOARDING", "ON_ROUTE"])
+      .maybeSingle();
+
+    if (tripError) {
+      console.error("Supabase trip details unavailable:", tripError.message);
+      throw new Error("Unable to load the requested trip.");
+    }
+    if (!tripData) return null;
 
     const { data: occupied, error } = await supabase
       .from("booking_seats")
       .select("seat_code, bookings(status, expired_at)")
       .eq("trip_id", tripId);
 
-    if (error) console.error("Supabase seat map unavailable:", error.message);
+    if (error) {
+      console.error("Supabase seat map unavailable:", error.message);
+      throw new Error("Unable to load seat availability.");
+    }
+
+    const departureDate = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Ho_Chi_Minh",
+    }).format(new Date(tripData.departure_time));
+    const trip = mapTripRow(tripData, departureDate, occupied?.length || 0);
 
     const occupiedCodes = new Set<string>();
     const lockedCodes = new Set<string>();
@@ -373,7 +405,8 @@ export async function getTripSeatMap(tripId: string): Promise<{
   }
 
   const trips = await searchAvailableTrips({});
-  const trip = trips.find((t) => t.id === tripId) || trips[0];
+  const trip = trips.find((item) => item.id === tripId);
+  if (!trip) return null;
 
   const occupiedCodes = new Set(["A01", "A02", "A05", "B01", "B02", "B06"]);
   const lockedPendingCodes = new Set(["A08", "B04"]);
