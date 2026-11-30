@@ -92,7 +92,7 @@ export default function LoginPage() {
 
         if (data.session) {
           setActionNoticeMessage("Đăng ký thành công. Đang vào trang người dùng...");
-          await router.push("/");
+          window.location.href = "/";
         } else {
           setActionNoticeMessage(
             "Đăng ký thành công. Vui lòng kiểm tra Email để xác nhận tài khoản."
@@ -123,12 +123,12 @@ export default function LoginPage() {
           .maybeSingle();
 
         if (profile?.role === "ADMIN") {
-          await router.push("/admin/dashboard");
+          window.location.href = "/admin/dashboard";
         } else if (profile?.role === "OPERATOR") {
-          await router.push("/operator/trips");
+          window.location.href = "/operator/trips";
         } else {
           const redirect = new URLSearchParams(window.location.search).get("redirect");
-          await router.push(redirect || "/");
+          window.location.href = redirect || "/";
         }
       }
     } catch (error) {

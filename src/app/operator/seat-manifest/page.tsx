@@ -10,11 +10,14 @@ export default function SeatManifestPage({
 }: {
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
-  const tripId = (typeof searchParams.tripId === "string" ? searchParams.tripId : "trip-op-1") as string;
+  const tripId = (typeof searchParams.tripId === "string" ? searchParams.tripId : null);
   const [passengers, setPassengers] = useState<ManifestPassengerRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!tripId);
 
   useEffect(() => {
+    if (!tripId) {
+      return;
+    }
     let cancelled = false;
     fetch(`/api/operator/manifest?tripId=${encodeURIComponent(tripId)}`, {
       cache: "no-store",
@@ -38,6 +41,24 @@ export default function SeatManifestPage({
       cancelled = true;
     };
   }, [tripId]);
+
+  if (!tripId) {
+    return (
+      <div className="space-y-6 p-8">
+        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
+          <span className="text-xs font-bold text-secondary uppercase">
+            Xác nhận vé tiền mặt
+          </span>
+          <h1 className="font-display text-xl font-extrabold text-on-surface">
+            Chưa chọn chuyến xe
+          </h1>
+          <p className="text-on-surface-variant mt-1">
+            Vui lòng quay lại trang lịch trình và chọn chuyến xe để xem danh sách vé cần xác nhận.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

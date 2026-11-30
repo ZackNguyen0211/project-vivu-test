@@ -152,7 +152,7 @@ export default function OperatorTripsClient({
                   </td>
                   <td className="py-4 px-4 text-right">
                     <Link
-                      href="/operator/seat-manifest"
+                      href={`/operator/seat-manifest?tripId=${encodeURIComponent(t.id)}`}
                       className="px-3 py-1.5 rounded-lg bg-primary-container text-white font-semibold hover:bg-[#1e3e62]"
                     >
                       Xem phơi xe & Check-in
