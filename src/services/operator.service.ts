@@ -115,83 +115,22 @@ export async function getOperatorScheduleTrips(): Promise<OperatorTripRow[]> {
 export async function getTripManifestPassengers(
   tripId: string
 ): Promise<ManifestPassengerRow[]> {
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("booking_seats")
-      .select(`
-        seat_code, booking_id,
-        bookings(booking_code, customer_name, customer_phone, status)
-      `)
-      .eq("trip_id", tripId);
-    if (error) console.error("Supabase manifest unavailable:", error.message);
-    if (data) {
-      return data.map((row: any) => {
-        const booking = row.bookings;
-        return {
-          booking_id: row.booking_id,
-          booking_code: booking?.booking_code || "",
-          seat_code: row.seat_code,
-          customer_name: booking?.customer_name || "",
-          customer_phone: booking?.customer_phone || "",
-          pickup_point: "Điểm đón trên vé",
-          dropoff_point: "Điểm trả trên vé",
-          payment_status:
-            booking?.status === "PAID" || booking?.status === "CHECKED_IN"
-              ? "PAID"
-              : booking?.status === "CANCELLED_UNPAID"
-                ? "CANCELLED_UNPAID"
-                : "PENDING",
-          checkin_status: booking?.status === "CHECKED_IN" ? "CHECKED_IN" : "WAITING",
-        };
-      });
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_URL.includes("localhost")
+        ? "http://localhost:3000"
+        : ""
+      }/api/operator/manifest?tripId=${encodeURIComponent(tripId)}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) {
+      console.error("Manifest API error:", res.status);
+      return [];
     }
+    const json = await res.json();
+    return json.passengers || [];
+  } catch (error) {
+    console.error("Supabase manifest unavailable:", error);
+    return [];
   }
-
-  return [
-    {
-      booking_id: "bk-1",
-      booking_code: "VVC-261118-8892",
-      seat_code: "A01",
-      customer_name: "Nguyễn Hà Thành",
-      customer_phone: "0912 345 678",
-      pickup_point: "BX Miền Đông Mới (22:00)",
-      dropoff_point: "BX Liên tỉnh Đà Lạt",
-      payment_status: "PAID",
-      checkin_status: "CHECKED_IN",
-    },
-    {
-      booking_id: "bk-2",
-      booking_code: "VVC-261118-8893",
-      seat_code: "A02",
-      customer_name: "Trần Hoàng Long",
-      customer_phone: "0988 112 334",
-      pickup_point: "VP Hàng Xanh (21:30)",
-      dropoff_point: "Trung chuyển Chợ Đà Lạt",
-      payment_status: "PAID",
-      checkin_status: "WAITING",
-    },
-    {
-      booking_id: "bk-3",
-      booking_code: "VVC-261118-8901",
-      seat_code: "B01",
-      customer_name: "Lê Minh Châu",
-      customer_phone: "0903 556 778",
-      pickup_point: "BX Miền Đông Mới (22:00)",
-      dropoff_point: "BX Liên tỉnh Đà Lạt",
-      payment_status: "PAID",
-      checkin_status: "CHECKED_IN",
-    },
-    {
-      booking_id: "bk-4",
-      booking_code: "VVC-261118-8915",
-      seat_code: "B04",
-      customer_name: "Phạm Quốc Anh",
-      customer_phone: "0937 889 001",
-      pickup_point: "VP Hàng Xanh (21:30)",
-      dropoff_point: "Hồ Tuyền Lâm",
-      payment_status: "PENDING",
-      checkin_status: "WAITING",
-    },
-  ];
 }
