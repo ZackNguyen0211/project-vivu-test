@@ -1,7 +1,11 @@
 // src/services/admin.service.ts
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { AdminOperatorRow, AdminPayoutRow } from "@/types/portal";
+import {
+  AdminOperatorRow,
+  AdminPartnerApplication,
+  AdminPayoutRow,
+} from "@/types/portal";
 import {
   createServerSupabaseAuthClient,
   createServerSupabaseClient,
@@ -9,6 +13,10 @@ import {
 
 export type AdminDashboardMetricsResult =
   | { status: "success"; operators: AdminOperatorRow[] }
+  | { status: "error"; message: string };
+
+export type AdminPartnerApplicationsResult =
+  | { status: "success"; applications: AdminPartnerApplication[] }
   | { status: "error"; message: string };
 
 type AdminDashboardRpcRow = {
@@ -28,6 +36,10 @@ type AdminDashboardRpcRow = {
 type AdminUpcomingTripsRpcRow = {
   operator_id: string;
   upcoming_trips_count: number | string;
+};
+
+type AdminPartnerApplicationRpcRow = Omit<AdminPartnerApplication, "id"> & {
+  application_id: string;
 };
 
 function isNumericValue(value: unknown): value is number | string {
@@ -72,6 +84,25 @@ function isAdminUpcomingTripsRpcRow(
     isNumericValue(row.upcoming_trips_count) &&
     Number.isSafeInteger(Number(row.upcoming_trips_count)) &&
     Number(row.upcoming_trips_count) >= 0
+  );
+}
+
+function isAdminPartnerApplicationRpcRow(
+  value: unknown
+): value is AdminPartnerApplicationRpcRow {
+  if (typeof value !== "object" || value === null) return false;
+
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.application_id === "string" &&
+    (row.user_id === null || typeof row.user_id === "string") &&
+    typeof row.brand_name === "string" &&
+    typeof row.phone === "string" &&
+    typeof row.email === "string" &&
+    (row.fleet_size === "1-5" ||
+      row.fleet_size === "6-15" ||
+      row.fleet_size === "gt15") &&
+    typeof row.created_at === "string"
   );
 }
 
@@ -215,6 +246,62 @@ export async function getAdminDashboardMetrics(): Promise<AdminDashboardMetricsR
   return {
     status: "success",
     operators,
+  };
+}
+
+export async function getAdminPendingPartnerApplications(): Promise<AdminPartnerApplicationsResult> {
+  const supabase = await createServerSupabaseAuthClient();
+  if (!supabase) {
+    return {
+      status: "error",
+      message: "Dịch vụ Supabase hiện chưa được cấu hình.",
+    };
+  }
+
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return {
+      status: "error",
+      message: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+    };
+  }
+
+  const { data, error } = await supabase.rpc(
+    "get_admin_pending_partner_applications"
+  );
+  if (error) {
+    console.error("Admin partner applications unavailable:", error.message);
+    return {
+      status: "error",
+      message:
+        "Không thể tải hồ sơ đối tác đang chờ. Hãy áp dụng migration xét duyệt hồ sơ trên Supabase.",
+    };
+  }
+
+  if (
+    !Array.isArray(data) ||
+    !data.every(isAdminPartnerApplicationRpcRow)
+  ) {
+    console.error(
+      "Admin partner applications returned an unexpected data shape."
+    );
+    return {
+      status: "error",
+      message: "Dữ liệu hồ sơ đối tác không đúng định dạng.",
+    };
+  }
+
+  return {
+    status: "success",
+    applications: data.map((application) => ({
+      id: application.application_id,
+      user_id: application.user_id,
+      brand_name: application.brand_name,
+      phone: application.phone,
+      email: application.email,
+      fleet_size: application.fleet_size,
+      created_at: application.created_at,
+    })),
   };
 }
 

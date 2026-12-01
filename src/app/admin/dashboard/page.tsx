@@ -2,13 +2,20 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { getAdminDashboardMetrics } from "@/services/admin.service";
+import PartnerApplicationsClient from "@/components/admin/PartnerApplicationsClient";
+import {
+  getAdminDashboardMetrics,
+  getAdminPendingPartnerApplications,
+} from "@/services/admin.service";
 
 export const instant = false;
 
 async function AdminDashboardContent() {
   await connection();
-  const result = await getAdminDashboardMetrics();
+  const [result, partnerApplicationsResult] = await Promise.all([
+    getAdminDashboardMetrics(),
+    getAdminPendingPartnerApplications(),
+  ]);
 
   if (result.status === "error") {
     return (
@@ -117,6 +124,19 @@ async function AdminDashboardContent() {
           </div>
         ))}
       </div>
+
+      <PartnerApplicationsClient
+        initialApplications={
+          partnerApplicationsResult.status === "success"
+            ? partnerApplicationsResult.applications
+            : []
+        }
+        loadError={
+          partnerApplicationsResult.status === "error"
+            ? partnerApplicationsResult.message
+            : null
+        }
+      />
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
         <table className="w-full text-left border-collapse">

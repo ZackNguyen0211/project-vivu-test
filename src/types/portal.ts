@@ -82,6 +82,16 @@ export interface AdminOperatorRow {
   status: "ACTIVE" | "INACTIVE" | "PENDING_APPROVAL" | "SUSPENDED";
 }
 
+export interface AdminPartnerApplication {
+  id: string;
+  user_id: string | null;
+  brand_name: string;
+  phone: string;
+  email: string;
+  fleet_size: "1-5" | "6-15" | "gt15";
+  created_at: string;
+}
+
 export interface AdminPayoutRow {
   id: string;
   settlement_code: string;

@@ -34,7 +34,37 @@ ViVuCoach is a multi-operator intercity coach booking platform. It provides publ
 | --- | --- |
 | Guest/User | Search trips, select seats and stops, submit a booking, and view the ticket through an account. |
 | Operator | Review pending passenger bookings, confirm cash receipt, reject unpaid bookings, and review trip manifests. |
-| Administrator | Review system dashboards and reconciliation information. |
+| Administrator | Review system dashboards, partner applications, and reconciliation information. |
+
+### 2.1 Customer account registration and login
+
+1. Customers can create an account or sign in with Google when the Google provider is configured in Supabase, or register/sign in with email and password. Phone/OTP authentication is not supported.
+2. Email registration requires a name and a password with at least eight characters. The database trigger creates each new account with the `USER` role.
+3. If Supabase requires email confirmation, the signup link returns through `/api/auth/callback`. If confirmation is disabled, signup returns an active session immediately.
+4. The callback routes administrators to `/admin/dashboard`, operators to `/operator/trips`, and customers to a requested in-app destination when supplied or `/`.
+
+#### Google OAuth configuration
+
+Google sign-in requires OAuth credentials in Google Cloud and the Google provider enabled in the Supabase project; showing the sign-in button alone does not enable the provider.
+
+1. In Google Cloud Console, configure the OAuth consent screen (or Google Auth Platform). For a class/demo project, **External** audience in **Testing** mode is suitable; add each tester's Google account as a test user.
+2. Create a **Web application** OAuth client.
+3. Add the Supabase callback shown on the Supabase Google provider page to the Google client's **Authorized redirect URIs**: `https://<project-ref>.supabase.co/auth/v1/callback`.
+4. Enable Google under Supabase **Authentication → Sign In / Providers → Google**, then enter the OAuth client ID and secret.
+5. In Supabase Auth **URL Configuration → Redirect URLs**, allow each application callback URL, such as `http://localhost:3000/api/auth/callback` and the deployed equivalent. The Google Cloud callback points to Supabase; this allowlist points to the application.
+
+Basic Google OAuth sign-in has no usage fee. Keep the client secret private. The Supabase response `Unsupported provider: provider is not enabled` means Google is not enabled for that Supabase project; if it is enabled, verify the client credentials and callback URLs.
+
+To enter an approved operator account with Google, the Google identity must resolve to the same Supabase Auth user ID as the approved application. A different Auth user does not inherit the operator role.
+
+### 2.2 Partner registration and approval
+
+1. A prospective operator submits the registration form. Supabase creates the account with the default `USER` role. This is the same Supabase Auth identity used for customer sign-in, not a separate shop login.
+2. If email confirmation is required and signup does not return a session, the application is **not** submitted yet. The form temporarily stores only the brand name, phone, email, and fleet size in browser `localStorage` for up to 24 hours; it never stores the password. The confirmation link returns through `/api/auth/callback` to `/partner/register`.
+3. After confirmation, the applicant returns to the restored form and submits it. The `submit_partner_application` RPC requires an authenticated user, a confirmed email matching the account, and the `USER` role; it stores the application with a linked `user_id` and `PENDING` status.
+4. An administrator reviews pending applications on `/admin/dashboard`. Approval atomically creates an `ACTIVE` operator and changes the same profile from `USER` to `OPERATOR`, assigning its `operator_id`; the account keeps the same credentials and does not hold both roles simultaneously. Rejection changes the application to `REJECTED` and leaves the account as `USER`.
+
+The application does not send an email when an administrator approves or rejects a submission. Routes and coaches are not created by approval and must be configured separately before the operator can schedule trips.
 
 ## 3. Booking lifecycle
 
@@ -127,7 +157,7 @@ The application uses Supabase PostgreSQL.
 | `bookings` | Passenger bookings |
 | `booking_seats` | Seats assigned to bookings |
 | `payments` | Cash payment records |
-| `partner_applications` | Coach operator applications |
+| `partner_applications` | Operator applications and their `PENDING`, `APPROVED`, or `REJECTED` review status |
 | `testimonials` | Customer testimonials |
 | `admin_payouts` | Operator reconciliation records |
 
@@ -136,9 +166,10 @@ The application uses Supabase PostgreSQL.
 - **`202611200001_core_schema.sql`** — core tables, RLS policies, cash-only payment constraint, and booking/dashboard/trip-seat indexes.
 - **`202611200002_auth_partner.sql`** — user profile trigger, partner applications, and optional demo accounts.
 - **`202611200003_cash_booking.sql`** — booking and seat-locking functions, cash confirmation/rejection, operator/admin dashboard RPCs, and trip-status updates.
+- **`202612010001_partner_application_review.sql`** — email-confirmed partner applications, admin review queue, and atomic operator account activation.
 - **`supabase/seed.sql`** — optional demo operators, routes, bookings and related records, including 406 generated FUTA trips from December 3 through December 31, 2026.
 
-Run the three migration files in numeric order. The seed is separate and optional.
+Run the four migration files in numeric order. The seed is separate and optional.
 
 ## 6. Main RPC functions
 
@@ -154,7 +185,9 @@ Run the three migration files in numeric order. The seed is separate and optiona
 | `update_operator_trip_status` | Update a trip status only when the authenticated operator owns the trip and the transition is allowed. |
 | `get_admin_dashboard_metrics` | Return all-time operator counts, confirmed ticket/GMV totals, and confirmation rates across all operators only to an authenticated administrator. |
 | `get_admin_dashboard_upcoming_trips` | Return each operator's count of non-cancelled trips whose departure time has not passed; administrator-only. |
-| `submit_partner_application` | Submit a partner application. |
+| `submit_partner_application` | Submit an application only for the authenticated account after email confirmation. |
+| `get_admin_pending_partner_applications` | List pending partner applications to an authenticated administrator. |
+| `review_admin_partner_application` | Approve or reject a pending application; approval creates an active operator and assigns its verified user as `OPERATOR` atomically. |
 | `handle_new_user` | Create a `USER` profile after signup. |
 
 ## 7. API routes
@@ -167,7 +200,8 @@ Run the three migration files in numeric order. The seed is separate and optiona
 | `/api/operator/manifest` | `GET` | Return the authenticated operator's bookings; accepts an optional `tripId` filter. |
 | `/api/operator/trips/create` | `POST` | Create a scheduled trip after verifying operator ownership of its route and active coach. |
 | `/api/operator/trips/status` | `POST` | Update a trip's status through an operator-scoped RPC. |
-| `/api/auth/callback` | `GET` | Complete Supabase OAuth callback. |
+| `/api/admin/partner-applications/review` | `POST` | Admin-only approval or rejection of a partner application. |
+| `/api/auth/callback` | `GET` | Complete Supabase OAuth or email-confirmation callback. |
 
 ## 8. Application routes and entry points
 
@@ -181,13 +215,13 @@ Run the three migration files in numeric order. The seed is separate and optiona
 - **`/bookings/[code]`** — `src/app/(customer)/bookings/[code]/page.tsx`; `getElectronicTicketByCode` and `ElectronicTicketClient`.
 - **`/me/bookings`** — `src/app/(customer)/me/bookings/page.tsx`; streams `MyBookingsClient` while `getMyBookings` loads. The query is scoped to the signed-in user and joins only the selected pickup/drop-off stops.
 - **`/login`** — `src/app/(customer)/login/page.tsx`; customer authentication.
-- **`/partner/register`** — `src/app/(customer)/partner/register/page.tsx`; `PartnerRegistrationClient`.
+- **`/partner/register`** — `src/app/(customer)/partner/register/page.tsx`; `PartnerRegistrationClient` creates an account, waits for email confirmation when required, then submits the application.
 
 ### Operator and admin pages
 
 - **`/operator/trips`** — `src/app/operator/trips/page.tsx`; operator-owned trips, paginated by 10, trip creation, status changes, and authenticated KPI data.
 - **`/operator/seat-manifest`** — `src/app/operator/seat-manifest/page.tsx`; operator booking list with optional `tripId` filter.
-- **`/admin/dashboard`** — `src/app/admin/dashboard/page.tsx`; shared all-time metrics and per-operator upcoming trip counts from the configured Supabase database.
+- **`/admin/dashboard`** — `src/app/admin/dashboard/page.tsx`; shared metrics, per-operator upcoming trip counts, and partner application review queue.
 - **`/admin/reconciliation`** — `src/app/admin/reconciliation/page.tsx`; payout/reconciliation rows.
 - **`/403`** — `src/app/403/page.tsx`; access-denied page.
 
@@ -201,10 +235,11 @@ The booking-code form is public, but viewing details at `/bookings/[code]` requi
 src/
   app/                      App Router pages, layouts, API handlers, and global styles
     (customer)/             Customer pages, booking, and partner registration
-    admin/                  Administrator dashboard and reconciliation
+    admin/                  Administrator dashboard, partner review, and reconciliation
     operator/               Operator layout, trips/loading, and seat manifest
-    api/                    Auth callback, booking, operator manifest, and trip APIs
+    api/                    Auth callback, booking, admin review, operator manifest, and trip APIs
   components/
+    auth/                   Customer login, registration, and Google OAuth UI
     layout/                 Customer shell, booking progress, dashboard shells
     home/                   Home page sections
     search/                 Trip search UI
@@ -212,6 +247,7 @@ src/
     checkout/               Booking checkout UI
     ticket/                 Ticket lookup and electronic ticket UI
     my-bookings/             Account ticket list
+    admin/                   Admin partner-application review UI
     partner/                 Partner registration UI
     operator/                Operator portal UI
   services/                 Server-side data access and UI data mapping
@@ -219,7 +255,7 @@ src/
   types/                     Shared domain types
   proxy.ts                   Session refresh and route access control
 supabase/
-  migrations/                Ordered schema, auth, booking, and operator operation migrations
+  migrations/                Ordered schema, auth, booking, operator, and partner-review migrations
   seed.sql                   Demo operators, routes, trips, and related data
 .github/instructions/        File-specific development instructions
 TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
@@ -247,6 +283,7 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 - Admin dashboard metrics aggregate all operators and bookings in the configured Supabase database without a date filter. Tickets and GMV include only `PAID`/`CHECKED_IN` bookings; tickets count booking-seat rows, while confirmation rate is confirmed bookings divided by all bookings. Route totals include all configured routes because routes have no status field; coach totals include only `ACTIVE` coaches. Commission is omitted because no policy is stored.
 - The admin operator table shows each operator's non-cancelled trips with `departure_time >= now()`. The seed generates 14 FUTA trips per day across 29 days (December 3–31, 2026), totaling 406 upcoming trips while those departures are still in the future.
 - Admin dashboard queries use the authenticated Supabase session and an RPC that independently verifies the `ADMIN` role; do not cache these user-specific metrics.
+- Partner applicants must confirm their account email before submission; the application form temporarily saves non-password fields in browser storage for up to 24 hours so they survive the email-confirmation redirect. Admin approval creates the operator and assigns the verified account its `OPERATOR` role in one database transaction. See [Partner registration and approval](#22-partner-registration-and-approval) for the full flow.
 
 #### Caching and fallback data
 
@@ -269,7 +306,7 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 | Cash payment confirmation | `src/components/checkout/CheckoutPaymentClient.tsx`, operator booking confirmation/rejection APIs |
 | Ticket lookup and account tickets | `src/app/(customer)/bookings/`, `src/components/ticket/`, `src/components/my-bookings/` |
 | Operator portal and ticket confirmation | `getOperatorBookingConfirmations` in `src/services/operator.service.ts`, `src/types/portal.ts`, `src/components/operator/` |
-| Admin dashboard and reconciliation | `src/services/admin.service.ts`, `src/types/portal.ts`, `src/components/layout/PortalShell.tsx` |
+| Admin dashboard, partner application review, and reconciliation | `src/services/admin.service.ts`, `src/types/portal.ts`, `src/components/admin/PartnerApplicationsClient.tsx`, `src/components/layout/PortalShell.tsx` |
 | Authentication and role guards | `src/proxy.ts`, `src/app/api/auth/callback/route.ts`, `src/lib/supabase/` |
 | Database schema, RLS, seed data, and RPCs | `supabase/migrations/` and `supabase/seed.sql` |
 | Colors, fonts, and icons | `src/app/globals.css` and `src/app/layout.tsx` |
@@ -282,17 +319,20 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 
 ## 11. Database migrations and deployment notes
 
-The canonical database setup consists of these three migrations:
+The canonical database setup consists of these four migrations:
 
 1. `supabase/migrations/202611200001_core_schema.sql` — core tables, Row Level Security, cash-only payments, booking lookup and admin dashboard indexes, and the unique trip-seat index.
 2. `supabase/migrations/202611200002_auth_partner.sql` — signup trigger, optional demo accounts, and partner applications.
 3. `supabase/migrations/202611200003_cash_booking.sql` — booking, seat locking, cash confirmation/rejection, operator-scoped booking list and dashboard stats, admin-authorized all-time metrics and upcoming trip counts, and guarded trip-status RPC functions.
+4. `supabase/migrations/202612010001_partner_application_review.sql` — verified-email partner submission and admin-only application listing/review functions.
 
 `supabase/seed.sql` is a separate optional demo-data script, not a migration. One-time SQL patches that have already been applied are not kept as additional setup files. For future changes to an existing database, create and track a forward-only migration; do not rewrite a migration that has already been applied.
 
 Some database changes were originally applied as one-off SQL and have since been consolidated into the canonical migration files for fresh installations. The repository records the intended schema and RPC definitions; a file's presence does **not** prove it is deployed to a particular Supabase project.
 
-For a new database, run the three migrations in order. For an existing database, verify its migration history and deployed function definitions first, then apply only the required forward changes. The new `get_admin_dashboard_upcoming_trips` RPC must also be applied to an existing database; apply only its function definition from migration 003, not the whole historical migration. Do not infer deployment state from `.env.local`.
+For a new database, run the four migrations in order. For an existing database, verify its migration history and deployed function definitions first, then apply only the required forward changes. The partner review flow requires migration 202612010001; apply it to the deployed Supabase project before using the registration form or admin review queue. Do not infer deployment state from `.env.local`.
+
+For email confirmation, set Supabase Auth **Site URL** to the app's origin and add `/api/auth/callback` to the **Redirect URLs** allowlist for each local or deployed host. Partner registration also uses the callback with `?redirect=%2Fpartner%2Fregister`. Google OAuth setup is optional; when used, configure the provider credentials and the two distinct callback URLs as described in [Google OAuth configuration](#google-oauth-configuration).
 
 The demo accounts in the auth/partner migration are for local or presentation environments. Change or remove their credentials before any public deployment.
 
@@ -308,7 +348,9 @@ The demo accounts in the auth/partner migration are for local or presentation en
 
 1. Copy `.env.example` to `.env.local`.
 2. Configure the Supabase URL and anon key.
-3. Run the three SQL migrations in order, as listed above.
+3. Run the four SQL migrations in order, as listed above.
 4. Execute `supabase/seed.sql` only when demo data is needed.
 5. Run `pnpm install`.
 6. Run `pnpm dev`.
+
+Google OAuth is optional. To use it locally, complete the Google Cloud and Supabase provider setup in [Google OAuth configuration](#google-oauth-configuration) and allow `http://localhost:3000/api/auth/callback` in Supabase Auth Redirect URLs.

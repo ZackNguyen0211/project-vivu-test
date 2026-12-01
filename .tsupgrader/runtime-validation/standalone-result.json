@@ -1,8 +1,8 @@
 {
   "planHash": "44260e09469b3620c0189ae2fd81edcb22461a087221e1f1f56e6a329e1a63db",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-01T08:31:26.1745847Z",
-  "retryCount": 1,
+  "recordedAtUtc": "2026-12-01T12:37:18.0442844Z",
+  "retryCount": 0,
   "resetBaseline": false,
   "complete": true,
   "result": {
@@ -20,7 +20,7 @@
         "skippedReason": null,
         "exitCode": 0,
         "outputSample": "",
-        "durationMs": 1649
+        "durationMs": 1455
       },
       {
         "name": "admin-dashboard-lints",
@@ -32,7 +32,7 @@
         "skippedReason": null,
         "exitCode": 0,
         "outputSample": "",
-        "durationMs": 3074
+        "durationMs": 2780
       },
       {
         "name": "tests-pass",
@@ -43,8 +43,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "TAP version 13\r\n# Subtest: admin dashboard production build avoids request-time prerender errors\r\nok 1 - admin dashboard production build avoids request-time prerender errors\r\n  ---\r\n  duration_ms: 6387.278\r\n  type: \u0027test\u0027\r\n  ...\r\n1..1\r\n# tests 1\r\n# suites 0\r\n# pass 1\r\n# fail 0\r\n# cancelled 0\r\n# skipped 0\r\n# todo 0\r\n# duration_ms 19110.2341\r\n",
-        "durationMs": 19197,
+        "outputSample": "TAP version 13\r\n# Subtest: admin dashboard production build avoids request-time prerender errors\r\nok 1 - admin dashboard production build avoids request-time prerender errors\r\n  ---\r\n  duration_ms: 7955.1328\r\n  type: \u0027test\u0027\r\n  ...\r\n1..1\r\n# tests 1\r\n# suites 0\r\n# pass 1\r\n# fail 0\r\n# cancelled 0\r\n# skipped 0\r\n# todo 0\r\n# duration_ms 8020.333\r\n",
+        "durationMs": 8085,
         "testResults": {
           "testFramework": "unknown",
           "runnerDetectedFrom": "none",
@@ -65,7 +65,7 @@
         "skippedReason": null,
         "exitCode": null,
         "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022vi\u0022 class=\u0022inter_f20e379b-module__TWS8mW__variable plus_jakarta_sans_dc7192e5-module__eX5vPa__variable\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/%5Broot-of-the-server%5D__03ejh1ais8i-a._.css\u0022 data-precedence=\u0022next_static/chunks/[root-of-the-server]__03ejh1ais8i-a._.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0tlxxfucbcdao._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_compiled_next-devtools_index_0zcnxemcx6asx.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_compiled_react-dom_cjs_react-dom-client_development_0on8ikdailfmy.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_compiled_react-dom_cjs_react-dom_development_0_rdezyg0h-ev.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_compiled_react-dom_1izt4ov2dvgti._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_compiled_react-server-dom-turbopack_1yvbgrai1pm4q._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_compiled_0zn-nxa61tnwk._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_client_00b-dci923cqk._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_0x21_91ohrx0h._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/0zix_%40swc_helpers_cjs_0hi-e474n4mns._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-_1fngr9bgjk85n._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1dbhk2fyf3zg7._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_06rmpq5w37z-y._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1n9j_%40supabase_auth-js_dist_module_19ll5ora82cn9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules__pnpm_1oedsejqe1z8v._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_0ommxctj73qib._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_home_05qfkkgftol-j._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_06d0vpjiodkmf._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Clink rel=\u0022preload\u0022 href=\u0022https://fonts.googleapis.com/css2?family=Material\u002BSymbols\u002BOutlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200\u0026amp;display=swap\u0022 as=\u0022style\u0022/\u003E\u003Ctitle\u003EViVuCoach - N\u1EC1n t\u1EA3ng \u0111\u1EB7t v\u00E9 xe kh\u00E1ch li\u00EAn t\u1EC9nh ch\u1EA5t l\u01B0\u1EE3ng cao\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022\u0110\u1EB7t v\u00E9 xe kh\u00E1ch li\u00EAn t\u1EC9nh tr\u1EF1c tuy\u1EBFn \u0111a nh\u00E0 xe. Gi\u1EEF ch\u1ED7 tr\u1EF1c tuy\u1EBFn v\u00E0 thanh to\u00E1n ti\u1EC1n m\u1EB7t t\u1EA1i nh\u00E0 xe.\u0022/\u003E\u003Cmeta name=\u0022next-size-adjust\u0022 content=\u0022\u0022/\u003E\u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022/\u003E\u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin=\u0022anonymous\u0022/\u003E\u003Clink rel=\u0022preconnect\u0022 href=\u0022https://lh3.googleusercontent.com\u0022/\u003E\u003Clink rel=\u0022preconnect\u0022 href=\u0022https://images.unsplash.com\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022https://fonts.googleapis.com/css2?family=Material\u002BSymbols\u002BOutlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200\u0026amp;display=swap\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1o1b_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody class=\u0022bg-surface font-sans text-on-surface antialiased selection:bg-secondary-container selection:text-primary-container\u0022\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003C!--\u0026--\u003E\u003Cdiv class=\u0022min-h-screen flex flex-col bg-surface\u0022\u003E\u003Cheader class=\u0022fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]\u0022\u003E\u003Cdiv class=\u0022h-18 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3\u0022\u003E\u003Ca class=\u0022group flex shrink-0 items-center gap-1.5\u0022 href=\u0022/\u0022\u003E\u003Cdiv class=\u0022w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center shadow-sm\u0022\u003E\u003Cspan class=\u0022material-symbols-outlined text-secondary-container text-xl\u0022\u003Edirections_bus\u003C/span\u003E\u003C/div\u003E\u003Cdiv class=\u0022flex flex-col\u0022\u003E\u003Cspan class=\u0022font-display text-lg tracking-tight font-bold text-primary-contai\n\u2026[truncated]",
-        "durationMs": 5749
+        "durationMs": 3256
       }
     ],
     "executions": [

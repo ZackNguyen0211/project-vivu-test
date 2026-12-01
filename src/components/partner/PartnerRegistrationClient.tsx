@@ -1,7 +1,36 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+
+const PARTNER_DRAFT_STORAGE_KEY = "vivu-partner-application-draft";
+const PARTNER_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+type PartnerApplicationDraft = {
+  brandName: string;
+  phone: string;
+  email: string;
+  fleetSize: string;
+  savedAt: number;
+};
+
+function isPartnerApplicationDraft(
+  value: unknown
+): value is PartnerApplicationDraft {
+  if (typeof value !== "object" || value === null) return false;
+  const draft = value as Record<string, unknown>;
+
+  return (
+    typeof draft.brandName === "string" &&
+    typeof draft.phone === "string" &&
+    typeof draft.email === "string" &&
+    (draft.fleetSize === "1-5" ||
+      draft.fleetSize === "6-15" ||
+      draft.fleetSize === "gt15") &&
+    typeof draft.savedAt === "number" &&
+    Number.isFinite(draft.savedAt)
+  );
+}
 
 const FEATURES = [
   {
@@ -64,11 +93,81 @@ export default function PartnerRegistrationClient() {
   const [showPassword, setShowPassword] = useState(false);
   const [fleetSize, setFleetSize] = useState("1-5");
   const [loading, setLoading] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState("");
   const [busCount, setBusCount] = useState(10);
   const [tripsPerDay, setTripsPerDay] = useState(2);
   const [ticketPrice, setTicketPrice] = useState(280);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    const hasCallbackError = new URLSearchParams(window.location.search).has(
+      "authError"
+    );
+
+    void supabase.auth.getSession().then(({ data, error: authError }) => {
+      if (!active) return;
+      if (hasCallbackError) {
+        setError(
+          "Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy gửi lại email xác nhận để tiếp tục."
+        );
+        setIsAuthenticated(Boolean(data.session?.user));
+        return;
+      }
+      if (authError) {
+        setError("Không thể kiểm tra phiên đăng nhập. Vui lòng tải lại trang.");
+        setIsAuthenticated(false);
+        return;
+      }
+      setIsAuthenticated(Boolean(data.session?.user));
+    }).catch((authError: unknown) => {
+      if (!active) return;
+      setError(
+        hasCallbackError
+          ? "Liên kết xác nhận đã hết hạn hoặc đã được sử dụng. Hãy gửi lại email xác nhận để tiếp tục."
+          : authError instanceof Error
+            ? authError.message
+            : "Không thể kiểm tra phiên đăng nhập."
+      );
+      setIsAuthenticated(false);
+    });
+
+    void Promise.resolve().then(() => {
+      if (!active) return;
+
+      try {
+        const savedDraft = window.localStorage.getItem(
+          PARTNER_DRAFT_STORAGE_KEY
+        );
+        if (savedDraft) {
+          const draft: unknown = JSON.parse(savedDraft);
+          if (
+            isPartnerApplicationDraft(draft) &&
+            Date.now() - draft.savedAt <= PARTNER_DRAFT_MAX_AGE_MS
+          ) {
+            setBrandName(draft.brandName);
+            setPhone(draft.phone);
+            setEmail(draft.email);
+            setFleetSize(draft.fleetSize);
+            setPendingConfirmationEmail(draft.email);
+          } else {
+            window.localStorage.removeItem(PARTNER_DRAFT_STORAGE_KEY);
+          }
+        }
+      } catch (draftError) {
+        console.error("Could not restore partner application draft:", draftError);
+        setError("Không thể khôi phục thông tin đăng ký đã lưu trên trình duyệt.");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const revenue = useMemo(() => {
     const extraSeatsPerTrip = 6;
@@ -118,22 +217,33 @@ export default function PartnerRegistrationClient() {
     },
   ];
 
-  const handleGoogle = async () => {
+  const handleResendConfirmation = async () => {
+    setResendingConfirmation(true);
     setError("");
-    setLoading(true);
+    setMessage("");
+
     try {
       const supabase = createClient();
       const callbackUrl = new URL("/api/auth/callback", window.location.origin);
       callbackUrl.searchParams.set("redirect", "/partner/register");
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: callbackUrl.toString() },
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: pendingConfirmationEmail || email.trim().toLowerCase(),
+        options: { emailRedirectTo: callbackUrl.toString() },
       });
-      if (oauthError) throw oauthError;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể mở đăng nhập Google.");
+      if (resendError) throw resendError;
+
+      setMessage(
+        "Đã gửi lại liên kết xác nhận. Hãy mở email và bấm liên kết trong cùng trình duyệt đang dùng để đăng ký."
+      );
+    } catch (resendError) {
+      setError(
+        resendError instanceof Error
+          ? resendError.message
+          : "Không thể gửi lại email xác nhận."
+      );
     } finally {
-      setLoading(false);
+      setResendingConfirmation(false);
     }
   };
 
@@ -144,15 +254,40 @@ export default function PartnerRegistrationClient() {
     setMessage("");
 
     try {
-      if (password.length < 8) throw new Error("Mật khẩu phải có ít nhất 8 ký tự.");
-      const supabase = createClient();
-      const { data: existing } = await supabase.auth.getUser();
+      if (isAuthenticated === null) {
+        throw new Error("Đang kiểm tra phiên đăng nhập. Vui lòng thử lại.");
+      }
 
-      if (!existing.user) {
+      const supabase = createClient();
+      const {
+        data: { session },
+        error: existingUserError,
+      } = await supabase.auth.getSession();
+      if (existingUserError) throw existingUserError;
+
+      if (!session?.user) {
+        if (password.length < 8) {
+          throw new Error("Mật khẩu phải có ít nhất 8 ký tự.");
+        }
+
+        window.localStorage.setItem(
+          PARTNER_DRAFT_STORAGE_KEY,
+          JSON.stringify({
+            brandName,
+            phone,
+            email,
+            fleetSize,
+            savedAt: Date.now(),
+          } satisfies PartnerApplicationDraft)
+        );
+
+        const callbackUrl = new URL("/api/auth/callback", window.location.origin);
+        callbackUrl.searchParams.set("redirect", "/partner/register");
         const { data, error: signupError } = await supabase.auth.signUp({
           email,
           password,
           options: {
+            emailRedirectTo: callbackUrl.toString(),
             data: {
               full_name: brandName,
               phone,
@@ -163,8 +298,14 @@ export default function PartnerRegistrationClient() {
         if (signupError) throw signupError;
 
         if (!data.session) {
-          setMessage("Tài khoản đã được tạo. Vui lòng xác nhận email, sau đó hồ sơ đối tác sẽ được lưu.");
+          setPendingConfirmationEmail(email.trim().toLowerCase());
+          setPassword("");
+          setMessage(
+            "Tài khoản đã được tạo. Hãy xác nhận email qua liên kết chúng tôi gửi; sau đó quay lại trang này và gửi hồ sơ. Thông tin hồ sơ được lưu tạm trên trình duyệt trong 24 giờ."
+          );
+          return;
         }
+        setIsAuthenticated(true);
       }
 
       const { error: rpcError } = await supabase.rpc("submit_partner_application", {
@@ -175,8 +316,9 @@ export default function PartnerRegistrationClient() {
       });
       if (rpcError) throw rpcError;
 
+      window.localStorage.removeItem(PARTNER_DRAFT_STORAGE_KEY);
       setMessage(
-        "Hồ sơ đối tác đã được gửi thành công. Chuyên viên ViVuCoach sẽ liên hệ trong 24 giờ làm việc."
+        "Hồ sơ đã được gửi và đang chờ quản trị viên xét duyệt."
       );
       setBrandName("");
       setPhone("");
@@ -292,23 +434,7 @@ export default function PartnerRegistrationClient() {
               <p className="mt-1 text-xs text-on-surface-variant">Thiết lập gian hàng mở bán vé trực tuyến và quản lý đội xe.</p>
             </div>
 
-            <button type="button" onClick={handleGoogle} disabled={loading} className="mt-6 w-full h-12 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-bold text-sm flex items-center justify-center gap-2">
-              <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
-                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
-              </svg>
-              Đăng ký nhanh với Google Doanh nghiệp
-            </button>
-
-            <div className="my-5 flex items-center">
-              <div className="h-px flex-1 bg-surface-container" />
-              <span className="px-3 text-xs text-on-surface-variant">Hoặc tạo tài khoản bằng Email</span>
-              <div className="h-px flex-1 bg-surface-container" />
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {error && <div className="rounded-xl bg-error-container px-4 py-3 text-sm text-on-error-container">{error}</div>}
               {message && <div className="rounded-xl bg-secondary-fixed px-4 py-3 text-sm font-bold text-on-secondary-fixed">{message}</div>}
 
@@ -331,15 +457,27 @@ export default function PartnerRegistrationClient() {
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="bus-password" className="block text-xs font-bold mb-1">Mật khẩu quản trị *</label>
+              {isAuthenticated !== true && <div>
+                <label htmlFor="bus-password" className="block text-xs font-bold mb-1">Mật khẩu tài khoản *</label>
                 <div className="relative">
-                  <input id="bus-password" required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Tối thiểu 8 ký tự" className="w-full h-12 px-4 pr-12 rounded-xl bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-secondary-container text-sm" />
+                  <input id="bus-password" required={isAuthenticated === false} minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Tối thiểu 8 ký tự" className="w-full h-12 px-4 pr-12 rounded-xl bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-secondary-container text-sm" />
                   <button type="button" aria-label="Hiện mật khẩu" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
                     <span className="material-symbols-outlined">{showPassword ? "visibility_off" : "visibility"}</span>
                   </button>
                 </div>
-              </div>
+              </div>}
+              {pendingConfirmationEmail && !isAuthenticated && (
+                <button
+                  type="button"
+                  disabled={resendingConfirmation}
+                  onClick={() => void handleResendConfirmation()}
+                  className="w-full text-sm font-bold text-primary-container underline disabled:opacity-50"
+                >
+                  {resendingConfirmation
+                    ? "Đang gửi lại liên kết..."
+                    : "Gửi lại email xác nhận"}
+                </button>
+              )}
 
               <div>
                 <span className="block text-xs font-bold mb-2">Quy mô đội xe</span>
@@ -357,9 +495,13 @@ export default function PartnerRegistrationClient() {
                 </div>
               </div>
 
-              <button type="submit" disabled={loading} className="w-full h-14 rounded-xl bg-secondary-container text-primary-container font-bold flex items-center justify-center gap-2 shadow-lg">
+              <button type="submit" disabled={loading || isAuthenticated === null} className="w-full h-14 rounded-xl bg-secondary-container text-primary-container font-bold flex items-center justify-center gap-2 shadow-lg">
                 <span className="material-symbols-outlined">rocket_launch</span>
-                {loading ? "Đang gửi hồ sơ..." : "Tạo tài khoản Nhà xe"}
+                {loading
+                  ? "Đang xử lý..."
+                  : isAuthenticated
+                    ? "Gửi hồ sơ chờ duyệt"
+                    : "Tạo tài khoản & tiếp tục"}
               </button>
             </form>
           </div>
