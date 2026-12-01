@@ -1,13 +1,32 @@
 # ViVuCoach Technical Design Document
 
+> **At a glance**
+> - **Product:** multi-operator intercity coach booking platform.
+> - **Stack:** Next.js, React, TypeScript, Tailwind CSS, Supabase PostgreSQL/Auth.
+> - **Payment:** cash paid directly to the operator; no online payment gateway.
+> - **Main user journeys:** customer booking, operator trip/booking management, admin overview.
+
+## Contents
+
+1. [Project scope](#1-project-scope)
+2. [User roles](#2-user-roles)
+3. [Booking lifecycle](#3-booking-lifecycle)
+4. [User ticket behavior](#4-user-ticket-behavior)
+5. [Database](#5-database)
+6. [Main RPC functions](#6-main-rpc-functions)
+7. [API routes](#7-api-routes)
+8. [Application routes and entry points](#8-application-routes-and-entry-points)
+9. [Project structure](#9-project-structure)
+10. [Architecture and developer guide](#10-architecture-and-developer-guide)
+11. [Database migrations and deployment notes](#11-database-migrations-and-deployment-notes)
+12. [Security](#12-security)
+13. [Local setup](#13-local-setup)
+
 ## 1. Project scope
 
 ViVuCoach is a multi-operator intercity coach booking platform. It provides public trip search, seat-map selection, passenger booking, account ticket management, operator-side payment confirmation, and administrator dashboards.
 
-The current release uses one payment method:
-
-- Cash payment directly to the coach operator.
-- No SePay, VietQR, MoMo, or online payment webhook integration.
+> **Payment scope:** Cash payment directly to the coach operator. SePay, VietQR, MoMo, and online payment webhooks are not integrated.
 
 ## 2. User roles
 
@@ -25,11 +44,13 @@ PENDING
   -> CANCELLED_UNPAID when the operator rejects the booking
 
 PENDING
-  -> EXPIRED if a legacy or configured expiry policy applies
+  -> EXPIRED when the expiry function runs for a past `expired_at` value
 
 PAID
-  -> CHECKED_IN when the passenger boards
+  -> CHECKED_IN when passenger check-in is recorded
 ```
+
+`expire_pending_bookings()` exists in the SQL migration, but no scheduler/invocation mechanism for it is configured in this repository. `CHECKED_IN` is recognized by booking/ticket queries and dashboard counts, but the current app has no check-in API or operator action.
 
 ### 3.1. Pending booking
 
@@ -90,7 +111,9 @@ In **My Tickets**:
 
 ## 5. Database
 
-The application uses Supabase PostgreSQL with these core tables:
+The application uses Supabase PostgreSQL.
+
+### Core tables
 
 | Table | Purpose |
 | --- | --- |
@@ -108,19 +131,21 @@ The application uses Supabase PostgreSQL with these core tables:
 | `testimonials` | Customer testimonials |
 | `admin_payouts` | Operator reconciliation records |
 
-Database setup consists of three ordered migrations plus a separate optional demo seed:
+### Database setup files
 
-| File | Contents |
-| --- | --- |
-| `supabase/migrations/202611200001_core_schema.sql` | Core tables, RLS policies including operator-owned and booked-customer trip reads, cash-only payment constraint, and booking lookup, admin dashboard, and unique trip-seat indexes |
-| `supabase/migrations/202611200002_auth_partner.sql` | User profile trigger, partner applications, and optional demo accounts |
-| `supabase/migrations/202611200003_cash_booking.sql` | Booking, seat-locking, cash confirmation/rejection, operator and all-time admin dashboard, booking-list, and trip-status RPC functions |
-| `supabase/seed.sql` | Demo operators, routes, bookings, and related records; includes 30 rolling future FUTA trips across seven routes and 22/36/45-seat coaches |
+- **`202611200001_core_schema.sql`** — core tables, RLS policies, cash-only payment constraint, and booking/dashboard/trip-seat indexes.
+- **`202611200002_auth_partner.sql`** — user profile trigger, partner applications, and optional demo accounts.
+- **`202611200003_cash_booking.sql`** — booking and seat-locking functions, cash confirmation/rejection, operator/admin dashboard RPCs, and trip-status updates.
+- **`supabase/seed.sql`** — optional demo operators, routes, bookings and related records, including 30 rolling future FUTA trips across seven routes and 22/36/45-seat coaches.
+
+Run the three migration files in numeric order. The seed is separate and optional.
 
 ## 6. Main RPC functions
 
 | Function | Purpose |
 | --- | --- |
+| `expire_pending_bookings` | Mark pending bookings expired after `expired_at`; the caller/scheduler is external to this repository. |
+| `is_seat_occupied` | Check whether a seat is held or occupied for a trip. |
 | `create_pending_booking` | Create an unpaid booking and reserve seats. |
 | `confirm_cash_booking` | Operator confirms receipt of cash. |
 | `reject_cash_booking` | Operator rejects an unpaid booking. |
@@ -138,35 +163,36 @@ Database setup consists of three ordered migrations plus a separate optional dem
 | `/api/bookings/create` | `POST` | Create a pending cash booking. |
 | `/api/operator/bookings/confirm` | `POST` | Confirm a pending booking. |
 | `/api/operator/bookings/reject` | `POST` | Reject a pending booking. |
+| `/api/operator/manifest` | `GET` | Return the authenticated operator's bookings; accepts an optional `tripId` filter. |
 | `/api/operator/trips/create` | `POST` | Create a scheduled trip after verifying operator ownership of its route and active coach. |
 | `/api/operator/trips/status` | `POST` | Update a trip's status through an operator-scoped RPC. |
 | `/api/auth/callback` | `GET` | Complete Supabase OAuth callback. |
 
 ## 8. Application routes and entry points
 
-| Route | Page / API entry point | Main data source or component |
-| --- | --- | --- |
-| `/` | `src/app/(customer)/page.tsx` | `home.service.ts`; components in `src/components/home/` |
-| `/search` | `src/app/(customer)/search/page.tsx` | `searchAvailableTrips`, `getActiveLocations`; `SearchScheduleClient` |
-| `/trips/[tripId]/seats` | `src/app/(customer)/trips/[tripId]/seats/page.tsx` | `getTripSeatMap`; `SeatSelectionClient` |
-| `/checkout` | `src/app/(customer)/checkout/page.tsx` | `CheckoutPaymentClient` |
-| `/bookings/lookup` | `src/app/(customer)/bookings/lookup/page.tsx` | `TicketLookupClient`; requires sign-in |
-| `/bookings/[code]` | `src/app/(customer)/bookings/[code]/page.tsx` | `getElectronicTicketByCode`; `ElectronicTicketClient` |
-| `/me/bookings` | `src/app/(customer)/me/bookings/page.tsx` | Streams `MyBookingsClient` while `getMyBookings` loads; the query is scoped to the signed-in user and joins only each booking's selected pickup/drop-off stops |
-| `/login` | `src/app/(customer)/login/page.tsx` | Customer authentication |
-| `/partner/register` | `src/app/(customer)/partner/register/page.tsx` | `PartnerRegistrationClient` |
-| `/admin/dashboard` | `src/app/admin/dashboard/page.tsx` | `getAdminDashboardMetrics`; shows shared all-time metrics from the configured Supabase database |
-| `/admin/reconciliation` | `src/app/admin/reconciliation/page.tsx` | `getAdminReconciliationPayouts` |
-| `/operator/trips` | `src/app/operator/trips/page.tsx` | `getOperatorScheduleTrips` paginates 10 trips owned by the signed-in operator; the creation form uses homepage locations, operator-owned routes, and active coaches to save trips; operators advance persisted trip statuses through a protected API/RPC; `getOperatorDashboardStats` loads real KPI data |
-| `/operator/seat-manifest` | `src/app/operator/seat-manifest/page.tsx` | `getOperatorBookingConfirmations`; lists operator bookings and supports an optional `tripId` filter |
-| `/api/auth/callback` | `src/app/api/auth/callback/route.ts` | Supabase OAuth/email callback |
-| `/api/bookings/create` | `src/app/api/bookings/create/route.ts` | `create_pending_booking` RPC |
-| `/api/operator/bookings/confirm` | `src/app/api/operator/bookings/confirm/route.ts` | `confirm_cash_booking` RPC |
-| `/api/operator/bookings/reject` | `src/app/api/operator/bookings/reject/route.ts` | `reject_cash_booking` RPC |
-| `/api/operator/trips/status` | `src/app/api/operator/trips/status/route.ts` | `update_operator_trip_status` RPC |
-| `/403` | `src/app/403/page.tsx` | Access denied page |
+### Customer pages
+
+- **`/`** — `src/app/(customer)/page.tsx`; homepage services and components in `src/components/home/`.
+- **`/search`** — `src/app/(customer)/search/page.tsx`; `searchAvailableTrips`, locations, and `SearchScheduleClient`.
+- **`/trips/[tripId]/seats`** — `src/app/(customer)/trips/[tripId]/seats/page.tsx`; `getTripSeatMap` and `SeatSelectionClient`.
+- **`/checkout`** — `src/app/(customer)/checkout/page.tsx`; `CheckoutPaymentClient`.
+- **`/bookings/lookup`** — `src/app/(customer)/bookings/lookup/page.tsx`; public form for entering a booking code.
+- **`/bookings/[code]`** — `src/app/(customer)/bookings/[code]/page.tsx`; `getElectronicTicketByCode` and `ElectronicTicketClient`.
+- **`/me/bookings`** — `src/app/(customer)/me/bookings/page.tsx`; streams `MyBookingsClient` while `getMyBookings` loads. The query is scoped to the signed-in user and joins only the selected pickup/drop-off stops.
+- **`/login`** — `src/app/(customer)/login/page.tsx`; customer authentication.
+- **`/partner/register`** — `src/app/(customer)/partner/register/page.tsx`; `PartnerRegistrationClient`.
+
+### Operator and admin pages
+
+- **`/operator/trips`** — `src/app/operator/trips/page.tsx`; operator-owned trips, paginated by 10, trip creation, status changes, and authenticated KPI data.
+- **`/operator/seat-manifest`** — `src/app/operator/seat-manifest/page.tsx`; operator booking list with optional `tripId` filter.
+- **`/admin/dashboard`** — `src/app/admin/dashboard/page.tsx`; shared all-time metrics from the configured Supabase database.
+- **`/admin/reconciliation`** — `src/app/admin/reconciliation/page.tsx`; payout/reconciliation rows.
+- **`/403`** — `src/app/403/page.tsx`; access-denied page.
 
 The root layout is `src/app/layout.tsx`. The `(customer)`, `admin`, and `operator` route groups use their corresponding layouts. The `(customer)` route group name is not part of the public URL.
+
+The booking-code form is public, but viewing details at `/bookings/[code]` requires the signed-in booking owner; the service and database policies enforce that boundary.
 
 ## 9. Project structure
 
@@ -175,8 +201,8 @@ src/
   app/                      App Router pages, layouts, API handlers, and global styles
     (customer)/             Customer pages, booking, and partner registration
     admin/                  Administrator dashboard and reconciliation
-    operator/               Operator trips and ticket confirmations
-    api/                    Authentication, booking, and operator APIs
+    operator/               Operator layout, trips/loading, and seat manifest
+    api/                    Auth callback, booking, operator manifest, and trip APIs
   components/
     layout/                 Customer shell, booking progress, dashboard shells
     home/                   Home page sections
@@ -188,7 +214,7 @@ src/
     partner/                 Partner registration UI
     operator/                Operator portal UI
   services/                 Server-side data access and UI data mapping
-  lib/supabase/              Browser, server, and admin Supabase clients
+  lib/supabase/              Browser, server, config, and admin Supabase clients
   types/                     Shared domain types
   proxy.ts                   Session refresh and route access control
 supabase/
@@ -206,8 +232,11 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 - Browser interactions belong in feature client components under `src/components/<feature>/`.
 - Reuse the route group's existing layout: customer pages use the customer layout; admin and operator pages use their portal layouts. Do not add a separate header or footer to an individual page.
 - Read `.github/instructions/new-page.instructions.md` before creating or modifying a page.
+- `/admin/dashboard` and `/operator/trips` defer authenticated, request-specific work behind a `Suspense` boundary and call Next.js `connection()` before reading the session. This avoids evaluating Supabase session-expiry time during prerender with Cache Components.
 
 ### Services, types, and Supabase clients
+
+#### Data access and authorization
 
 - Services centralize Supabase queries and map database rows into UI-facing types. Avoid duplicating the same query in pages and client components.
 - `/operator/trips` requests one 10-trip page from Supabase using range pagination; changing pages fetches only that page.
@@ -216,7 +245,14 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 - Operator dashboard KPIs are scoped to the signed-in operator. Trip, occupancy, and check-in totals use departures today; cash revenue uses payments recorded today, in `Asia/Ho_Chi_Minh`.
 - Admin dashboard metrics aggregate all operators and bookings in the configured Supabase database without a date filter. Tickets and GMV include only `PAID`/`CHECKED_IN` bookings; tickets count booking-seat rows, while confirmation rate is confirmed bookings divided by all bookings. Route totals include all configured routes because routes have no status field; coach totals include only `ACTIVE` coaches. Commission is omitted because no policy is stored.
 - Admin dashboard queries use the authenticated Supabase session and an RPC that independently verifies the `ADMIN` role; do not cache these user-specific metrics.
+
+#### Caching and fallback data
+
 - Public homepage data is cached with Next.js Cache Components for one hour and revalidated in the background; keep user-specific or booking availability data out of these cached services.
+- Static fallback/demo behavior is limited to specific services: homepage data falls back when Supabase is unavailable or returns no usable data; the operator trip list falls back when its Supabase client is unavailable; reconciliation payouts fall back when the query cannot provide data. Operator dashboard KPIs and admin dashboard metrics instead report configuration/query errors. Confirm the active data source before presenting results as live database data.
+
+#### Shared types and Supabase clients
+
 - Shared domain types live in `src/types/`.
 - `src/lib/supabase/client.ts` is for browser access; `server.ts` is for server-side access; `admin.ts` is for trusted server-side service-role operations.
 - Never import the admin client into a client component or expose a service-role key to the browser.
@@ -252,16 +288,16 @@ The canonical database setup consists of these three migrations:
 
 `supabase/seed.sql` is a separate optional demo-data script, not a migration. One-time SQL patches that have already been applied are not kept as additional setup files. For future changes to an existing database, create and track a forward-only migration; do not rewrite a migration that has already been applied.
 
-The operator booking-list RPC, trip-status update, admin dashboard metrics, and booking lookup/dashboard indexes were applied separately to the current Supabase database and are now consolidated into the canonical migrations for fresh installations. The trip-status RLS policies and indexes are in `202611200001_core_schema.sql`; the trip-status, operator dashboard, and admin dashboard RPCs and cancelled-trip confirmation guard are in `202611200003_cash_booking.sql`. This consolidation does not require rerunning any main migration on the current database.
+Some database changes were originally applied as one-off SQL and have since been consolidated into the canonical migration files for fresh installations. The repository records the intended schema and RPC definitions; a file's presence does **not** prove it is deployed to a particular Supabase project.
 
-The operator dashboard stats RPC and admin dashboard metrics RPC/indexes have already been run on the current Supabase database. The admin metrics function now uses all-time shared data; apply its updated `CREATE OR REPLACE` definition from `202611200003_cash_booking.sql` to that database, not the entire historical migration. Run the three migrations in order in the Supabase SQL Editor for a new database. The presence of a migration file in the repository does **not** prove it has run in a live Supabase project. Verify deployment through that environment's migration history or dashboard. Do not infer deployment state from `.env.local`.
+For a new database, run the three migrations in order. For an existing database, verify its migration history and deployed function definitions first, then apply only the required forward changes. In particular, when updating `get_admin_dashboard_metrics`, apply its current `CREATE OR REPLACE` definition from migration 003 rather than rerunning the whole historical migration. Do not infer deployment state from `.env.local`.
 
 The demo accounts in the auth/partner migration are for local or presentation environments. Change or remove their credentials before any public deployment.
 
 ## 12. Security
 
 - Supabase Auth identifies the signed-in user.
-- The `proxy.ts` route guard allows public ticket-code lookup, protects ticket details and account booking routes, and rejects role mismatches for admin/operator routes.
+- The `proxy.ts` route guard allows access to the booking-code lookup form, protects booking details and account booking routes, and rejects role mismatches for admin/operator routes. The ticket service and database policies still require the booking owner to be authenticated before returning ticket details.
 - The operator RPC functions verify the operator role and operator ownership.
 - Booking and seat reads are restricted through Row Level Security.
 - The service-role key is server-only and must never use a `NEXT_PUBLIC_` prefix.
