@@ -25,6 +25,11 @@ type AdminDashboardRpcRow = {
   confirmed_bookings: number | string;
 };
 
+type AdminUpcomingTripsRpcRow = {
+  operator_id: string;
+  upcoming_trips_count: number | string;
+};
+
 function isNumericValue(value: unknown): value is number | string {
   return (
     (typeof value === "number" && Number.isFinite(value)) ||
@@ -53,6 +58,20 @@ function isAdminDashboardRpcRow(value: unknown): value is AdminDashboardRpcRow {
     isNumericValue(row.monthly_gmv) &&
     isNumericValue(row.monthly_bookings) &&
     isNumericValue(row.confirmed_bookings)
+  );
+}
+
+function isAdminUpcomingTripsRpcRow(
+  value: unknown
+): value is AdminUpcomingTripsRpcRow {
+  if (typeof value !== "object" || value === null) return false;
+
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.operator_id === "string" &&
+    isNumericValue(row.upcoming_trips_count) &&
+    Number.isSafeInteger(Number(row.upcoming_trips_count)) &&
+    Number(row.upcoming_trips_count) >= 0
   );
 }
 
@@ -95,15 +114,34 @@ export async function getAdminDashboardMetrics(): Promise<AdminDashboardMetricsR
     };
   }
 
-  const { data, error } = await supabase.rpc("get_admin_dashboard_metrics");
-  if (error) {
-    console.error("Admin dashboard metrics unavailable:", error.message);
+  const [metricsResult, tripsResult] = await Promise.all([
+    supabase.rpc("get_admin_dashboard_metrics"),
+    supabase.rpc("get_admin_dashboard_upcoming_trips"),
+  ]);
+  if (metricsResult.error) {
+    console.error(
+      "Admin dashboard metrics unavailable:",
+      metricsResult.error.message
+    );
     return {
       status: "error",
       message: "Không thể tải dữ liệu tổng quan sàn. Hãy kiểm tra migration dashboard trên Supabase.",
     };
   }
 
+  if (tripsResult.error) {
+    console.error(
+      "Admin dashboard upcoming trips unavailable:",
+      tripsResult.error.message
+    );
+    return {
+      status: "error",
+      message: "Chưa triển khai thống kê chuyến sắp chạy trên Supabase. Hãy áp dụng hàm get_admin_dashboard_upcoming_trips trong migration 003.",
+    };
+  }
+
+  const data = metricsResult.data;
+  const tripsData = tripsResult.data;
   if (!Array.isArray(data) || !data.every(isAdminDashboardRpcRow)) {
     console.error("Admin dashboard metrics returned an unexpected data shape.");
     return {
@@ -111,23 +149,72 @@ export async function getAdminDashboardMetrics(): Promise<AdminDashboardMetricsR
       message: "Dữ liệu dashboard chưa được cập nhật. Hãy áp dụng RPC mới trong migration 003 trên Supabase.",
     };
   }
+  if (
+    !Array.isArray(tripsData) ||
+    !tripsData.every(isAdminUpcomingTripsRpcRow)
+  ) {
+    console.error(
+      "Admin dashboard upcoming trips returned an unexpected data shape."
+    );
+    return {
+      status: "error",
+      message: "Dữ liệu số chuyến sắp chạy không đúng định dạng. Hãy kiểm tra RPC trong migration 003 trên Supabase.",
+    };
+  }
 
   const rows = data;
-  return {
-    status: "success",
-    operators: rows.map((row) => ({
+  const upcomingTripsByOperator = new Map(
+    tripsData.map((row) => [
+      row.operator_id,
+      Number(row.upcoming_trips_count),
+    ])
+  );
+  if (
+    upcomingTripsByOperator.size !== tripsData.length ||
+    upcomingTripsByOperator.size !== rows.length ||
+    rows.some((row) => !upcomingTripsByOperator.has(row.operator_id))
+  ) {
+    console.error(
+      "Admin dashboard metrics and upcoming trips returned different operators."
+    );
+    return {
+      status: "error",
+      message: "Danh sách nhà xe giữa các thống kê dashboard không khớp. Hãy kiểm tra dữ liệu và RPC trên Supabase.",
+    };
+  }
+
+  const operators: AdminOperatorRow[] = [];
+  for (const row of rows) {
+    const upcomingTripsCount = upcomingTripsByOperator.get(row.operator_id);
+    if (upcomingTripsCount === undefined) {
+      console.error(
+        "Admin dashboard upcoming trips omitted an operator:",
+        row.operator_id
+      );
+      return {
+        status: "error",
+        message: "Thiếu số chuyến sắp chạy của một nhà xe. Hãy kiểm tra RPC trên Supabase.",
+      };
+    }
+
+    operators.push({
       id: row.operator_id,
       code: row.operator_code ?? "",
       name: row.operator_name,
       hotline: row.hotline ?? "",
       routes_count: Number(row.routes_count),
       active_coaches_count: Number(row.active_coaches_count),
+      upcoming_trips_count: upcomingTripsCount,
       confirmed_tickets: Number(row.monthly_tickets),
       gmv_vnd: Number(row.monthly_gmv),
       total_bookings: Number(row.monthly_bookings),
       confirmed_bookings: Number(row.confirmed_bookings),
       status: row.operator_status,
-    })),
+    });
+  }
+  return {
+    status: "success",
+    operators,
   };
 }
 

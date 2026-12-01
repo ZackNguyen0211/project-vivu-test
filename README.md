@@ -34,7 +34,7 @@ The database setup is kept to three ordered migrations and one separate demo-dat
 | --- | --- |
 | `supabase/migrations/202611200001_core_schema.sql` | Core tables, RLS policies, cash-only payments, and booking and trip-seat indexes |
 | `supabase/migrations/202611200002_auth_partner.sql` | User profile trigger, partner applications, and optional demo accounts |
-| `supabase/migrations/202611200003_cash_booking.sql` | Booking, operator, and admin dashboard RPCs |
+| `supabase/migrations/202611200003_cash_booking.sql` | Booking, operator, and admin dashboard RPCs, including per-operator upcoming trip counts |
 | `supabase/seed.sql` | Optional demo operators, routes, trips, and related records |
 
 ## Getting started

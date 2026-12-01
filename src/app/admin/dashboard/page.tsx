@@ -123,7 +123,7 @@ async function AdminDashboardContent() {
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-on-surface-variant">
               <th className="py-3.5 px-4">Mã / Tên Nhà Xe</th>
-              <th className="py-3.5 px-4">Tuyến & Xe hoạt động</th>
+              <th className="py-3.5 px-4">Tuyến • Xe • Chuyến sắp chạy</th>
               <th className="py-3.5 px-4">Vé đã xác nhận</th>
               <th className="py-3.5 px-4">Doanh thu GMV</th>
               <th className="py-3.5 px-4">Tỷ lệ xác nhận</th>
@@ -153,7 +153,8 @@ async function AdminDashboardContent() {
                   </td>
                   <td className="py-4 px-4">
                     {numberFormat.format(op.routes_count)} tuyến •{" "}
-                    {numberFormat.format(op.active_coaches_count)} xe
+                    {numberFormat.format(op.active_coaches_count)} xe •{" "}
+                    {numberFormat.format(op.upcoming_trips_count)} chuyến
                   </td>
                   <td className="py-4 px-4 font-bold">
                     {numberFormat.format(op.confirmed_tickets)} vé

@@ -74,6 +74,7 @@ export interface AdminOperatorRow {
   hotline: string;
   routes_count: number;
   active_coaches_count: number;
+  upcoming_trips_count: number;
   confirmed_tickets: number;
   gmv_vnd: number;
   total_bookings: number;

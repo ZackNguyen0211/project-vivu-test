@@ -136,7 +136,7 @@ The application uses Supabase PostgreSQL.
 - **`202611200001_core_schema.sql`** — core tables, RLS policies, cash-only payment constraint, and booking/dashboard/trip-seat indexes.
 - **`202611200002_auth_partner.sql`** — user profile trigger, partner applications, and optional demo accounts.
 - **`202611200003_cash_booking.sql`** — booking and seat-locking functions, cash confirmation/rejection, operator/admin dashboard RPCs, and trip-status updates.
-- **`supabase/seed.sql`** — optional demo operators, routes, bookings and related records, including 30 rolling future FUTA trips across seven routes and 22/36/45-seat coaches.
+- **`supabase/seed.sql`** — optional demo operators, routes, bookings and related records, including 406 generated FUTA trips from December 3 through December 31, 2026.
 
 Run the three migration files in numeric order. The seed is separate and optional.
 
@@ -153,6 +153,7 @@ Run the three migration files in numeric order. The seed is separate and optiona
 | `get_operator_dashboard_stats` | Return today's operator-scoped trip, seat, check-in, and cash revenue totals. |
 | `update_operator_trip_status` | Update a trip status only when the authenticated operator owns the trip and the transition is allowed. |
 | `get_admin_dashboard_metrics` | Return all-time operator counts, confirmed ticket/GMV totals, and confirmation rates across all operators only to an authenticated administrator. |
+| `get_admin_dashboard_upcoming_trips` | Return each operator's count of non-cancelled trips whose departure time has not passed; administrator-only. |
 | `submit_partner_application` | Submit a partner application. |
 | `handle_new_user` | Create a `USER` profile after signup. |
 
@@ -186,7 +187,7 @@ Run the three migration files in numeric order. The seed is separate and optiona
 
 - **`/operator/trips`** — `src/app/operator/trips/page.tsx`; operator-owned trips, paginated by 10, trip creation, status changes, and authenticated KPI data.
 - **`/operator/seat-manifest`** — `src/app/operator/seat-manifest/page.tsx`; operator booking list with optional `tripId` filter.
-- **`/admin/dashboard`** — `src/app/admin/dashboard/page.tsx`; shared all-time metrics from the configured Supabase database.
+- **`/admin/dashboard`** — `src/app/admin/dashboard/page.tsx`; shared all-time metrics and per-operator upcoming trip counts from the configured Supabase database.
 - **`/admin/reconciliation`** — `src/app/admin/reconciliation/page.tsx`; payout/reconciliation rows.
 - **`/403`** — `src/app/403/page.tsx`; access-denied page.
 
@@ -244,6 +245,7 @@ TEAM_CONTRIBUTION_PLAN.md    Team file ownership and contribution split
 - Operator trip reads include only that operator's trips, including cancelled ones. Customers can read a cancelled trip only when they have a booking for it; cancelled trips are excluded from public search and seat selection.
 - Operator dashboard KPIs are scoped to the signed-in operator. Trip, occupancy, and check-in totals use departures today; cash revenue uses payments recorded today, in `Asia/Ho_Chi_Minh`.
 - Admin dashboard metrics aggregate all operators and bookings in the configured Supabase database without a date filter. Tickets and GMV include only `PAID`/`CHECKED_IN` bookings; tickets count booking-seat rows, while confirmation rate is confirmed bookings divided by all bookings. Route totals include all configured routes because routes have no status field; coach totals include only `ACTIVE` coaches. Commission is omitted because no policy is stored.
+- The admin operator table shows each operator's non-cancelled trips with `departure_time >= now()`. The seed generates 14 FUTA trips per day across 29 days (December 3–31, 2026), totaling 406 upcoming trips while those departures are still in the future.
 - Admin dashboard queries use the authenticated Supabase session and an RPC that independently verifies the `ADMIN` role; do not cache these user-specific metrics.
 
 #### Caching and fallback data
@@ -284,13 +286,13 @@ The canonical database setup consists of these three migrations:
 
 1. `supabase/migrations/202611200001_core_schema.sql` — core tables, Row Level Security, cash-only payments, booking lookup and admin dashboard indexes, and the unique trip-seat index.
 2. `supabase/migrations/202611200002_auth_partner.sql` — signup trigger, optional demo accounts, and partner applications.
-3. `supabase/migrations/202611200003_cash_booking.sql` — booking, seat locking, cash confirmation/rejection, operator-scoped booking list and dashboard stats, admin-authorized all-time metrics, and guarded trip-status RPC functions.
+3. `supabase/migrations/202611200003_cash_booking.sql` — booking, seat locking, cash confirmation/rejection, operator-scoped booking list and dashboard stats, admin-authorized all-time metrics and upcoming trip counts, and guarded trip-status RPC functions.
 
 `supabase/seed.sql` is a separate optional demo-data script, not a migration. One-time SQL patches that have already been applied are not kept as additional setup files. For future changes to an existing database, create and track a forward-only migration; do not rewrite a migration that has already been applied.
 
 Some database changes were originally applied as one-off SQL and have since been consolidated into the canonical migration files for fresh installations. The repository records the intended schema and RPC definitions; a file's presence does **not** prove it is deployed to a particular Supabase project.
 
-For a new database, run the three migrations in order. For an existing database, verify its migration history and deployed function definitions first, then apply only the required forward changes. In particular, when updating `get_admin_dashboard_metrics`, apply its current `CREATE OR REPLACE` definition from migration 003 rather than rerunning the whole historical migration. Do not infer deployment state from `.env.local`.
+For a new database, run the three migrations in order. For an existing database, verify its migration history and deployed function definitions first, then apply only the required forward changes. The new `get_admin_dashboard_upcoming_trips` RPC must also be applied to an existing database; apply only its function definition from migration 003, not the whole historical migration. Do not infer deployment state from `.env.local`.
 
 The demo accounts in the auth/partner migration are for local or presentation environments. Change or remove their credentials before any public deployment.
 

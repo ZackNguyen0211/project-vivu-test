@@ -588,3 +588,42 @@ revoke all on function public.get_admin_dashboard_metrics()
   from public, anon, authenticated;
 grant execute on function public.get_admin_dashboard_metrics()
   to authenticated;
+
+create or replace function public.get_admin_dashboard_upcoming_trips()
+returns table (
+  operator_id uuid,
+  upcoming_trips_count bigint
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1
+    from public.users u
+    where u.id = auth.uid()
+      and u.role = 'ADMIN'
+  ) then
+    raise exception 'Administrator authorization required';
+  end if;
+
+  return query
+  select
+    o.id,
+    count(t.id)::bigint
+  from public.operators o
+  left join public.routes r on r.operator_id = o.id
+  left join public.trips t
+    on t.route_id = r.id
+    and t.departure_time >= now()
+    and t.status <> 'CANCELLED'
+  group by o.id
+  order by o.id;
+end;
+$$;
+
+revoke all on function public.get_admin_dashboard_upcoming_trips()
+  from public, anon, authenticated;
+grant execute on function public.get_admin_dashboard_upcoming_trips()
+  to authenticated;
