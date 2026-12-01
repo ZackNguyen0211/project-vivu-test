@@ -2,86 +2,133 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { AdminOperatorRow, AdminPayoutRow } from "@/types/portal";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createServerSupabaseAuthClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
 
-export async function getAdminPlatformOperators(): Promise<AdminOperatorRow[]> {
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("operators")
-      .select("id, code, name, hotline, status");
-    if (error) console.error("Supabase platform operators unavailable:", error.message);
-    if (data) {
-      return data.map((operator) => ({
-        id: operator.id,
-        code: operator.code || "",
-        name: operator.name,
-        hotline: operator.hotline || "",
-        active_routes_count: 0,
-        total_coaches: 0,
-        monthly_tickets: 0,
-        gmv_vnd: 0,
-        commission_rate: 5,
-        on_time_rate: 98,
-        status: operator.status as AdminOperatorRow["status"],
-      }));
-    }
+export type AdminDashboardMetricsResult =
+  | { status: "success"; operators: AdminOperatorRow[] }
+  | { status: "error"; message: string };
+
+type AdminDashboardRpcRow = {
+  operator_id: string;
+  operator_code: string | null;
+  operator_name: string;
+  hotline: string | null;
+  operator_status: AdminOperatorRow["status"];
+  routes_count: number | string;
+  active_coaches_count: number | string;
+  monthly_tickets: number | string;
+  monthly_gmv: number | string;
+  monthly_bookings: number | string;
+  confirmed_bookings: number | string;
+};
+
+function isNumericValue(value: unknown): value is number | string {
+  return (
+    (typeof value === "number" && Number.isFinite(value)) ||
+    (typeof value === "string" &&
+      value.trim() !== "" &&
+      Number.isFinite(Number(value)))
+  );
+}
+
+function isAdminDashboardRpcRow(value: unknown): value is AdminDashboardRpcRow {
+  if (typeof value !== "object" || value === null) return false;
+
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.operator_id === "string" &&
+    (row.operator_code === null || typeof row.operator_code === "string") &&
+    typeof row.operator_name === "string" &&
+    (row.hotline === null || typeof row.hotline === "string") &&
+    (row.operator_status === "ACTIVE" ||
+      row.operator_status === "INACTIVE" ||
+      row.operator_status === "PENDING_APPROVAL" ||
+      row.operator_status === "SUSPENDED") &&
+    isNumericValue(row.routes_count) &&
+    isNumericValue(row.active_coaches_count) &&
+    isNumericValue(row.monthly_tickets) &&
+    isNumericValue(row.monthly_gmv) &&
+    isNumericValue(row.monthly_bookings) &&
+    isNumericValue(row.confirmed_bookings)
+  );
+}
+
+export async function getAdminDashboardMetrics(): Promise<AdminDashboardMetricsResult> {
+  const supabase = await createServerSupabaseAuthClient();
+  if (!supabase) {
+    return {
+      status: "error",
+      message: "Dịch vụ Supabase hiện chưa được cấu hình.",
+    };
   }
 
-  return [
-    {
-      id: "op-1",
-      code: "OP-FUTA",
-      name: "Phương Trang (FUTA Bus Lines)",
-      hotline: "1900 6067",
-      active_routes_count: 68,
-      total_coaches: 420,
-      monthly_tickets: 48200,
-      gmv_vnd: 14850000000,
-      commission_rate: 5.0,
-      on_time_rate: 98.6,
-      status: "ACTIVE",
-    },
-    {
-      id: "op-2",
-      code: "OP-TBUOI",
-      name: "Thành Bưởi Limousine",
-      hotline: "1900 6079",
-      active_routes_count: 14,
-      total_coaches: 115,
-      monthly_tickets: 19400,
-      gmv_vnd: 6820000000,
-      commission_rate: 5.5,
-      on_time_rate: 97.4,
-      status: "ACTIVE",
-    },
-    {
-      id: "op-3",
-      code: "OP-SAOVIET",
-      name: "Sao Việt Express",
-      hotline: "1900 6746",
-      active_routes_count: 12,
-      total_coaches: 84,
-      monthly_tickets: 14100,
-      gmv_vnd: 4935000000,
-      commission_rate: 5.0,
-      on_time_rate: 96.8,
-      status: "ACTIVE",
-    },
-    {
-      id: "op-4",
-      code: "OP-HAIVAN",
-      name: "Hải Vân Royal Limousine",
-      hotline: "1900 6763",
-      active_routes_count: 9,
-      total_coaches: 45,
-      monthly_tickets: 0,
-      gmv_vnd: 0,
-      commission_rate: 5.0,
-      on_time_rate: 100,
-      status: "PENDING_APPROVAL",
-    },
-  ];
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
+    };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError) {
+    console.error("Admin dashboard access lookup failed:", profileError.message);
+    return {
+      status: "error",
+      message: "Không thể xác minh quyền quản trị.",
+    };
+  }
+  if (profile?.role !== "ADMIN") {
+    return {
+      status: "error",
+      message: "Tài khoản hiện tại chưa được cấp quyền quản trị.",
+    };
+  }
+
+  const { data, error } = await supabase.rpc("get_admin_dashboard_metrics");
+  if (error) {
+    console.error("Admin dashboard metrics unavailable:", error.message);
+    return {
+      status: "error",
+      message: "Không thể tải dữ liệu tổng quan sàn. Hãy kiểm tra migration dashboard trên Supabase.",
+    };
+  }
+
+  if (!Array.isArray(data) || !data.every(isAdminDashboardRpcRow)) {
+    console.error("Admin dashboard metrics returned an unexpected data shape.");
+    return {
+      status: "error",
+      message: "Dữ liệu dashboard chưa được cập nhật. Hãy áp dụng RPC mới trong migration 003 trên Supabase.",
+    };
+  }
+
+  const rows = data;
+  return {
+    status: "success",
+    operators: rows.map((row) => ({
+      id: row.operator_id,
+      code: row.operator_code ?? "",
+      name: row.operator_name,
+      hotline: row.hotline ?? "",
+      routes_count: Number(row.routes_count),
+      active_coaches_count: Number(row.active_coaches_count),
+      confirmed_tickets: Number(row.monthly_tickets),
+      gmv_vnd: Number(row.monthly_gmv),
+      total_bookings: Number(row.monthly_bookings),
+      confirmed_bookings: Number(row.confirmed_bookings),
+      status: row.operator_status,
+    })),
+  };
 }
 
 export async function getAdminReconciliationPayouts(): Promise<AdminPayoutRow[]> {

@@ -138,11 +138,13 @@ as $$
 declare
   v_booking public.bookings%rowtype;
   v_operator_id uuid;
+  v_trip_status text;
 begin
   select u.operator_id
   into v_operator_id
   from public.users u
-  where u.id = auth.uid() and u.role = 'OPERATOR';
+  where u.id = auth.uid()
+    and u.role = 'OPERATOR';
 
   if v_operator_id is null then
     raise exception 'Operator authorization required';
@@ -155,13 +157,22 @@ begin
   join public.routes r on r.id = t.route_id
   where b.booking_code = p_booking_code
     and r.operator_id = v_operator_id
-  for update of b;
+  for update of b, t;
 
   if v_booking.id is null then
     raise exception 'Booking not found';
   end if;
   if v_booking.status <> 'PENDING' then
     raise exception 'Only unpaid pending bookings can be confirmed';
+  end if;
+
+  select t.status
+  into v_trip_status
+  from public.trips t
+  where t.id = v_booking.trip_id;
+
+  if v_trip_status = 'CANCELLED' then
+    raise exception 'Trip is cancelled';
   end if;
 
   update public.bookings
@@ -233,5 +244,347 @@ begin
 end;
 $$;
 
-grant execute on function public.confirm_cash_booking(text) to authenticated;
+revoke all on function public.confirm_cash_booking(text)
+  from public, anon;
+grant execute on function public.confirm_cash_booking(text)
+  to authenticated;
 grant execute on function public.reject_cash_booking(text) to authenticated;
+
+create or replace function public.get_operator_booking_confirmations(
+  p_trip_id uuid default null
+)
+returns table (
+  booking_id uuid,
+  booking_code text,
+  trip_code text,
+  route_name text,
+  departure_time timestamptz,
+  seat_codes text[],
+  customer_name text,
+  customer_phone text,
+  pickup_point text,
+  dropoff_point text,
+  total_amount numeric,
+  status text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_operator_id uuid;
+begin
+  select u.operator_id
+  into v_operator_id
+  from public.users u
+  where u.id = auth.uid()
+    and u.role = 'OPERATOR';
+
+  if v_operator_id is null then
+    raise exception 'Operator authorization required';
+  end if;
+
+  return query
+  select
+    b.id,
+    b.booking_code,
+    coalesce(t.trip_code, upper(substr(t.id::text, 1, 8))),
+    r.departure_province || ' ➔ ' || r.destination_province,
+    t.departure_time,
+    coalesce(seats.seat_codes, array[]::text[]),
+    b.customer_name,
+    b.customer_phone,
+    coalesce(pickup.station_name, 'Chưa cập nhật'),
+    coalesce(dropoff.station_name, 'Chưa cập nhật'),
+    b.total_amount,
+    b.status
+  from public.bookings b
+  join public.trips t on t.id = b.trip_id
+  join public.routes r on r.id = t.route_id
+  left join public.route_stops pickup on pickup.id = b.pickup_stop_id
+  left join public.route_stops dropoff on dropoff.id = b.dropoff_stop_id
+  left join lateral (
+    select array_agg(bs.seat_code order by bs.seat_code) as seat_codes
+    from public.booking_seats bs
+    where bs.booking_id = b.id
+  ) seats on true
+  where r.operator_id = v_operator_id
+    and (p_trip_id is null or t.id = p_trip_id)
+  order by b.created_at desc
+  limit 200;
+end;
+$$;
+
+revoke all on function public.get_operator_booking_confirmations(uuid) from public;
+grant execute on function public.get_operator_booking_confirmations(uuid) to authenticated;
+
+create or replace function public.get_operator_dashboard_stats()
+returns table (
+  today_trip_count bigint,
+  boarding_trip_count bigint,
+  booked_seats bigint,
+  total_seats bigint,
+  checked_in_seats bigint,
+  valid_ticket_seats bigint,
+  cash_revenue numeric
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_operator_id uuid;
+  v_today_start timestamptz;
+  v_tomorrow_start timestamptz;
+begin
+  select u.operator_id
+  into v_operator_id
+  from public.users u
+  where u.id = auth.uid()
+    and u.role = 'OPERATOR';
+
+  if v_operator_id is null then
+    raise exception 'Operator authorization required';
+  end if;
+
+  v_today_start :=
+    date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh')
+    at time zone 'Asia/Ho_Chi_Minh';
+  v_tomorrow_start := v_today_start + interval '1 day';
+
+  return query
+  with today_trips as (
+    select
+      t.id,
+      t.status,
+      case c.coach_type
+        when 'LIMOUSINE_22' then 22
+        when 'SLEEPER_36' then 36
+        when 'SEATER_45' then 45
+        else 0
+      end as seat_capacity
+    from public.trips t
+    join public.routes r on r.id = t.route_id
+    join public.coaches c on c.id = t.coach_id
+    where r.operator_id = v_operator_id
+      and t.status <> 'CANCELLED'
+      and t.departure_time >= v_today_start
+      and t.departure_time < v_tomorrow_start
+  ),
+  seat_totals as (
+    select
+      count(bs.id) filter (
+        where b.status in (
+          'PENDING',
+          'PAID',
+          'CHECKED_IN',
+          'CANCELLED_PENDING_REFUND'
+        )
+      ) as booked_seats,
+      count(bs.id) filter (where b.status = 'CHECKED_IN') as checked_in_seats,
+      count(bs.id) filter (
+        where b.status in ('PAID', 'CHECKED_IN')
+      ) as valid_ticket_seats
+    from today_trips tt
+    left join public.bookings b on b.trip_id = tt.id
+    left join public.booking_seats bs on bs.booking_id = b.id
+  )
+  select
+    (select count(*) from today_trips),
+    (select count(*) from today_trips where status = 'BOARDING'),
+    seat_totals.booked_seats,
+    coalesce(
+      (select sum(seat_capacity) from today_trips),
+      0
+    )::bigint,
+    seat_totals.checked_in_seats,
+    seat_totals.valid_ticket_seats,
+    (
+      select coalesce(sum(p.amount), 0)
+      from public.payments p
+      join public.bookings b on b.id = p.booking_id
+      join public.trips t on t.id = b.trip_id
+      join public.routes r on r.id = t.route_id
+      where r.operator_id = v_operator_id
+        and p.provider = 'CASH'
+        and p.status = 'PAID'
+        and p.paid_at >= v_today_start
+        and p.paid_at < v_tomorrow_start
+    )
+  from seat_totals;
+end;
+$$;
+
+revoke all on function public.get_operator_dashboard_stats() from public;
+grant execute on function public.get_operator_dashboard_stats() to authenticated;
+
+create or replace function public.update_operator_trip_status(
+  p_trip_id uuid,
+  p_new_status text
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_operator_id uuid;
+  v_trip public.trips%rowtype;
+begin
+  select u.operator_id
+  into v_operator_id
+  from public.users u
+  where u.id = auth.uid()
+    and u.role = 'OPERATOR';
+
+  if v_operator_id is null then
+    raise exception 'Operator authorization required';
+  end if;
+
+  if p_new_status is null or p_new_status not in (
+    'SCHEDULED',
+    'BOARDING',
+    'ON_ROUTE',
+    'COMPLETED',
+    'CANCELLED'
+  ) then
+    raise exception 'Invalid trip status';
+  end if;
+
+  select t.*
+  into v_trip
+  from public.trips t
+  join public.routes r on r.id = t.route_id
+  where t.id = p_trip_id
+    and r.operator_id = v_operator_id
+  for update of t;
+
+  if v_trip.id is null then
+    raise exception 'Trip not found';
+  end if;
+
+  if v_trip.status = p_new_status then
+    return v_trip.status;
+  end if;
+
+  if not (
+    (v_trip.status = 'SCHEDULED' and p_new_status in ('BOARDING', 'CANCELLED'))
+    or (v_trip.status = 'BOARDING' and p_new_status in ('ON_ROUTE', 'CANCELLED'))
+    or (v_trip.status = 'ON_ROUTE' and p_new_status = 'COMPLETED')
+  ) then
+    raise exception 'Invalid trip status transition';
+  end if;
+
+  update public.trips
+  set status = p_new_status
+  where id = p_trip_id;
+
+  return p_new_status;
+end;
+$$;
+
+revoke all on function public.update_operator_trip_status(uuid, text)
+  from public, anon;
+grant execute on function public.update_operator_trip_status(uuid, text)
+  to authenticated;
+
+create or replace function public.get_admin_dashboard_metrics()
+returns table (
+  operator_id uuid,
+  operator_code text,
+  operator_name text,
+  hotline text,
+  operator_status text,
+  routes_count bigint,
+  active_coaches_count bigint,
+  monthly_tickets bigint,
+  monthly_gmv numeric,
+  monthly_bookings bigint,
+  confirmed_bookings bigint
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1
+    from public.users u
+    where u.id = auth.uid()
+      and u.role = 'ADMIN'
+  ) then
+    raise exception 'Administrator authorization required';
+  end if;
+
+  return query
+  with booking_rows as (
+    select
+      r.operator_id,
+      b.id as booking_id,
+      b.status,
+      b.total_amount
+    from public.bookings b
+    join public.trips t on t.id = b.trip_id
+    join public.routes r on r.id = t.route_id
+  ),
+  booking_totals as (
+    select
+      br.operator_id,
+      count(*)::bigint as monthly_bookings,
+      count(*) filter (
+        where br.status in ('PAID', 'CHECKED_IN')
+      )::bigint as confirmed_bookings,
+      coalesce(
+        sum(br.total_amount) filter (
+          where br.status in ('PAID', 'CHECKED_IN')
+        ),
+        0
+      ) as monthly_gmv
+    from booking_rows br
+    group by br.operator_id
+  ),
+  ticket_totals as (
+    select
+      br.operator_id,
+      count(bs.id)::bigint as monthly_tickets
+    from booking_rows br
+    join public.booking_seats bs on bs.booking_id = br.booking_id
+    where br.status in ('PAID', 'CHECKED_IN')
+    group by br.operator_id
+  ),
+  route_totals as (
+    select r.operator_id, count(*)::bigint as routes_count
+    from public.routes r
+    group by r.operator_id
+  ),
+  active_coach_totals as (
+    select c.operator_id, count(*)::bigint as active_coaches_count
+    from public.coaches c
+    where c.status = 'ACTIVE'
+    group by c.operator_id
+  )
+  select
+    o.id,
+    o.code,
+    o.name,
+    o.hotline,
+    o.status,
+    coalesce(rt.routes_count, 0),
+    coalesce(act.active_coaches_count, 0),
+    coalesce(tt.monthly_tickets, 0),
+    coalesce(bt.monthly_gmv, 0),
+    coalesce(bt.monthly_bookings, 0),
+    coalesce(bt.confirmed_bookings, 0)
+  from public.operators o
+  left join route_totals rt on rt.operator_id = o.id
+  left join active_coach_totals act on act.operator_id = o.id
+  left join ticket_totals tt on tt.operator_id = o.id
+  left join booking_totals bt on bt.operator_id = o.id
+  order by o.name;
+end;
+$$;
+
+revoke all on function public.get_admin_dashboard_metrics()
+  from public, anon, authenticated;
+grant execute on function public.get_admin_dashboard_metrics()
+  to authenticated;

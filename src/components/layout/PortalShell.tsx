@@ -1,9 +1,10 @@
 // src/components/layout/PortalShell.tsx
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 interface NavItem {
   label: string;
@@ -26,6 +27,32 @@ export default function PortalShell({
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLogoutError(null);
+    setLoggingOut(true);
+
+    try {
+      const { error } = await createClient().auth.signOut();
+      if (error) {
+        console.error("Could not sign out from the portal:", error.message);
+        setLogoutError("Không thể đăng xuất. Vui lòng thử lại.");
+        return;
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Could not sign out from the portal:", error);
+      setLogoutError("Không thể đăng xuất. Vui lòng thử lại.");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FB] text-on-surface">
@@ -101,22 +128,24 @@ export default function PortalShell({
               {roleTitle}
             </span>
             <span className="text-xs text-on-surface-variant hidden sm:inline">
-              {roleSubtitle} • Đồng bộ dữ liệu thời gian thực (Supabase Realtime)
+              {roleSubtitle} • Dữ liệu được tải trực tiếp từ Supabase
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              href="/operator/trips"
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container"
+            {logoutError && (
+              <span role="alert" className="text-xs font-medium text-error">
+                {logoutError}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:cursor-wait disabled:opacity-60"
             >
-              Portal Nhà Xe
-            </Link>
-            <Link
-              href="/admin/dashboard"
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container"
-            >
-              Portal Admin
-            </Link>
+              <span className="material-symbols-outlined text-base">logout</span>
+              <span>{loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}</span>
+            </button>
           </div>
         </header>
         <main className="p-6 lg:p-8 flex-1 overflow-y-auto">{children}</main>

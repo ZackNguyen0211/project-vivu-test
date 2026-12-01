@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type {
   BookingStatus,
@@ -68,7 +68,7 @@ function statusLabel(ticket: MyBookingTicket): string {
   }
 
   const labels: Record<BookingStatus, string> = {
-    PENDING: "Chưa thanh toán",
+    PENDING: "Chờ nhà xe xác nhận",
     PAID: ticket.journey_completed ? "Đã hoàn thành" : "Vé có hiệu lực",
     EXPIRED: "Đã hết hạn",
     CHECKED_IN: ticket.journey_completed ? "Đã hoàn thành" : "Đã lên xe",
@@ -146,13 +146,16 @@ function TicketCard({
 }) {
   const canOpenQr =
     (ticket.status === "PAID" || ticket.status === "CHECKED_IN") &&
+    ticket.trip_status !== "CANCELLED" &&
     Boolean(ticket.qr_token);
 
   return (
     <article
       onClick={() => {
         if (ticket.status === "PENDING") {
-          window.alert("Vui lòng thanh toán tiền mặt cho nhà xe để xác nhận vé.");
+          window.alert(
+            "Vé đang chờ nhà xe xác nhận sau khi nhận thanh toán tiền mặt."
+          );
         }
       }}
       className="overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm transition-shadow duration-200 hover:shadow-lg cursor-pointer"
@@ -162,7 +165,7 @@ function TicketCard({
           <TicketStatus ticket={ticket} />
           {ticket.status === "PENDING" && !ticket.payment_expired && (
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-on-primary-container">
-              Thanh toán tiền mặt cho nhà xe để nhận vé có hiệu lực
+              Vé sẽ có hiệu lực sau khi nhà xe xác nhận thanh toán
             </span>
           )}
         </div>
@@ -383,6 +386,25 @@ export default function MyBookingsClient({
 
   const tickets =
     initialResult.status === "success" ? initialResult.tickets : NO_TICKETS;
+  const hasPendingTickets = tickets.some((ticket) => ticket.status === "PENDING");
+
+  useEffect(() => {
+    if (!hasPendingTickets) return;
+
+    const refreshVisibleTickets = () => {
+      if (document.visibilityState === "visible") {
+        startRefresh(() => router.refresh());
+      }
+    };
+    const intervalId = window.setInterval(refreshVisibleTickets, 15000);
+    window.addEventListener("focus", refreshVisibleTickets);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshVisibleTickets);
+    };
+  }, [hasPendingTickets, router, startRefresh]);
+
   const tabCounts = useMemo(() => {
     const counts: Record<TicketTab, number> = {
       upcoming: 0,

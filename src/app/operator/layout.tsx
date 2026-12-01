@@ -4,7 +4,7 @@ import PortalShell from "@/components/layout/PortalShell";
 
 const OPERATOR_NAV = [
   { label: "Quản lý Lịch chạy (Trips)", href: "/operator/trips", icon: "calendar_month", badge: "Live" },
-  { label: "Phơi xe & Quét QR Check-in", href: "/operator/seat-manifest", icon: "qr_code_scanner" },
+  { label: "Xác nhận vé", href: "/operator/seat-manifest", icon: "confirmation_number" },
 ];
 
 export const instant = false;

@@ -162,9 +162,9 @@ The database setup is kept to three ordered migrations and one separate demo-dat
 
 | File | Purpose |
 | --- | --- |
-| `supabase/migrations/202611200001_core_schema.sql` | Core tables, RLS policies, cash-only payments, and unique trip-seat index |
+| `supabase/migrations/202611200001_core_schema.sql` | Core tables, RLS policies, cash-only payments, and booking and trip-seat indexes |
 | `supabase/migrations/202611200002_auth_partner.sql` | User profile trigger, partner applications, and optional demo accounts |
-| `supabase/migrations/202611200003_cash_booking.sql` | Booking, seat-locking, and cash confirmation/rejection RPCs |
+| `supabase/migrations/202611200003_cash_booking.sql` | Booking, operator, and admin dashboard RPCs |
 | `supabase/seed.sql` | Optional demo operators, routes, trips, and related records |
 
 ## Getting started
@@ -237,7 +237,7 @@ Change or remove demo accounts before any public deployment.
 | `/bookings/[code]` | Open a valid electronic ticket |
 | `/operator/seat-manifest` | Confirm or reject pending cash bookings |
 | `/operator/trips` | Review operator trips |
-| `/admin/dashboard` | View platform dashboard |
+| `/admin/dashboard` | View all-time platform metrics from the shared Supabase database |
 | `/admin/reconciliation` | Review reconciliation data |
 
 ## Validation

@@ -124,7 +124,7 @@ export async function searchAvailableTrips(params: {
       .eq("routes.destination_province", toCity)
       .gte("departure_time", `${dateStr}T00:00:00+07:00`)
       .lt("departure_time", `${dateStr}T23:59:59+07:00`)
-      .in("status", ["SCHEDULED", "BOARDING", "ON_ROUTE"])
+      .in("status", ["SCHEDULED", "BOARDING"])
       .order("departure_time");
 
     const { data, error } = await query;
@@ -336,7 +336,7 @@ export async function getTripSeatMap(tripId: string): Promise<{
       .from("trips")
       .select(TRIP_SEARCH_SELECT)
       .eq("id", tripId)
-      .in("status", ["SCHEDULED", "BOARDING", "ON_ROUTE"])
+      .in("status", ["SCHEDULED", "BOARDING"])
       .maybeSingle();
 
     if (tripError) {
@@ -462,7 +462,7 @@ export async function getElectronicTicketByCode(
     .select(`
       booking_code, qr_token, status, customer_name, customer_phone, customer_email,
       total_amount,
-      trips(departure_time, arrival_time, ticket_price,
+      trips(departure_time, arrival_time, ticket_price, status,
         routes(departure_province, destination_province,
           operators(name)),
         coaches(license_plate, coach_type)),
@@ -479,7 +479,8 @@ export async function getElectronicTicketByCode(
   if (
     !data ||
     !["PAID", "CHECKED_IN"].includes(data.status) ||
-    !data.qr_token
+    !data.qr_token ||
+    (data.trips as any)?.status === "CANCELLED"
   ) {
     return null;
   }
@@ -533,8 +534,14 @@ interface MyBookingQueryRow {
   customer_phone: string;
   total_amount: number | string;
   expired_at: string | null;
-  pickup_stop_id: string | null;
-  dropoff_stop_id: string | null;
+  pickup_stop: Relation<{
+    station_name: string | null;
+    address: string | null;
+  }>;
+  dropoff_stop: Relation<{
+    station_name: string | null;
+    address: string | null;
+  }>;
   trips: Relation<{
     departure_time: string;
     arrival_time: string;
@@ -544,12 +551,6 @@ interface MyBookingQueryRow {
       destination_province: string;
       estimated_duration_minutes: number;
       operators: Relation<{ name: string; hotline: string | null }>;
-      route_stops: Array<{
-        id: string;
-        stop_type: "PICKUP" | "DROPOFF";
-        station_name: string | null;
-        address: string | null;
-      }> | null;
     }>;
     coaches: Relation<{ coach_type: string; license_plate: string }>;
   }>;
@@ -559,6 +560,10 @@ interface MyBookingQueryRow {
 function firstRelation<T>(value: Relation<T> | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value ?? null;
+}
+
+function quotePostgrestValue(value: string): string {
+  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
 export async function getMyBookings(): Promise<MyBookingsResult> {
@@ -584,22 +589,28 @@ export async function getMyBookings(): Promise<MyBookingsResult> {
   }
   if (!user) return { status: "unauthenticated" };
 
+  const ownershipFilter = user.email
+    ? `user_id.eq.${user.id},customer_email.eq.${quotePostgrestValue(user.email)}`
+    : `user_id.eq.${user.id}`;
+
   const { data, error } = await supabase
     .from("bookings")
     .select(`
       booking_code, status, qr_token, customer_name, customer_phone,
-      total_amount, expired_at, pickup_stop_id, dropoff_stop_id,
+      total_amount, expired_at,
+      pickup_stop:route_stops!bookings_pickup_stop_id_fkey(station_name, address),
+      dropoff_stop:route_stops!bookings_dropoff_stop_id_fkey(station_name, address),
       trips(
         departure_time, arrival_time, status,
         routes(
           departure_province, destination_province, estimated_duration_minutes,
-          operators(name, hotline),
-          route_stops(id, stop_type, station_name, address)
+          operators(name, hotline)
         ),
         coaches(coach_type, license_plate)
       ),
       booking_seats(seat_code)
     `)
+    .or(ownershipFilter)
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -625,13 +636,8 @@ export async function getMyBookings(): Promise<MyBookingsResult> {
 
     const operator = firstRelation(route.operators);
     const coach = firstRelation(trip.coaches);
-    const routeStops = route.route_stops || [];
-    const pickupStop = routeStops.find(
-      (stop) => stop.id === booking.pickup_stop_id
-    );
-    const dropoffStop = routeStops.find(
-      (stop) => stop.id === booking.dropoff_stop_id
-    );
+    const pickupStop = firstRelation(booking.pickup_stop);
+    const dropoffStop = firstRelation(booking.dropoff_stop);
 
     tickets.push({
       booking_code: booking.booking_code,
@@ -648,9 +654,7 @@ export async function getMyBookings(): Promise<MyBookingsResult> {
       departure_time: trip.departure_time,
       arrival_time: trip.arrival_time,
       trip_status: trip.status,
-      journey_completed:
-        trip.status === "COMPLETED" ||
-        new Date(trip.arrival_time).getTime() <= now,
+      journey_completed: trip.status === "COMPLETED",
       departure_province: route.departure_province,
       destination_province: route.destination_province,
       departure_station: pickupStop?.station_name || "",

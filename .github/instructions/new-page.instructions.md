@@ -40,20 +40,21 @@ applyTo: "src/app/**/page.tsx"
 | `@/components/checkout/CheckoutPaymentClient` | `{ tripId, seatList, pickupStopId, dropoffStopId, amount, returnBookingCode?, paymentReturn? }` |
 | `@/components/ticket/ElectronicTicketClient` | `{ ticket: ElectronicTicketData }` |
 | `@/components/partner/PartnerRegistrationClient` | Không props |
-| `@/components/operator/OperatorTripsClient` | `{ initialTrips: OperatorTripRow[] }` |
-| `@/components/operator/SeatManifestClient` | `{ initialPassengers: ManifestPassengerRow[] }` |
+| `@/components/operator/OperatorTripsClient` | `{ initialTrips: OperatorTripRow[], currentPage, pageSize, totalPages, totalTrips, tripsError: string \| null, dashboardStats: OperatorDashboardStats \| null, dashboardStatsError: string \| null, locations: LocationItem[], tripCreationOptions, tripCreationOptionsError }` |
+| `@/components/operator/SeatManifestClient` | `{ initialBookings: OperatorBookingConfirmation[] }` |
 
 ## Services
 | Import | Export chính |
 |---|---|
 | `@/services/home.service` | `getActiveLocations`, `getPopularRoutes`, `getFeaturedOperators`, `getCustomerTestimonials` |
 | `@/services/booking.service` | `searchAvailableTrips`, `getTripSeatMap`, `getElectronicTicketByCode` |
-| `@/services/operator.service` | `getOperatorScheduleTrips`, `getTripManifestPassengers(tripId)` |
-| `@/services/admin.service` | `getAdminPlatformOperators`, `getAdminReconciliationPayouts` |
+| `@/services/operator.service` | `getOperatorScheduleTrips(page?, pageSize?)`, `getOperatorTripCreationOptions`, `createOperatorTrip`, `updateOperatorTripStatus(tripId, nextStatus)`, `getOperatorDashboardStats`, `getOperatorBookingConfirmations(tripId?)` |
+| `@/services/admin.service` | `getAdminDashboardMetrics`, `getAdminReconciliationPayouts` |
 
 ## Libs và types
 - Supabase: `@/lib/supabase/client`, `server`, `admin`, `config`.
 - Payment: thanh toán tiền mặt; nhà xe xác nhận/từ chối tại `/api/operator/bookings/confirm` và `/api/operator/bookings/reject`.
+- Trip status: nhà xe cập nhật trạng thái đã lưu tại `/api/operator/trips/status`; RPC xác minh quyền sở hữu chuyến và luồng chuyển trạng thái.
 - Routing: `src/proxy.ts` export `proxy(request)` và `config`.
 - Types: `@/types/home`, `booking`, `portal`.
 

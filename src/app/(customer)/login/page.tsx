@@ -116,20 +116,38 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.user) {
-        const { data: profile } = await supabase
+        const { data: profile, error: profileError } = await supabase
           .from("users")
           .select("role")
           .eq("id", data.user.id)
           .maybeSingle();
 
-        if (profile?.role === "ADMIN") {
-          await router.push("/admin/dashboard");
-        } else if (profile?.role === "OPERATOR") {
-          await router.push("/operator/trips");
-        } else {
-          const redirect = new URLSearchParams(window.location.search).get("redirect");
-          await router.push(redirect || "/");
+        if (profileError) throw profileError;
+        if (!profile) {
+          throw new Error("Không tìm thấy hồ sơ tài khoản. Vui lòng thử lại.");
         }
+
+        let destination: string;
+        if (profile.role === "ADMIN") {
+          destination = "/admin/dashboard";
+        } else if (profile.role === "OPERATOR") {
+          destination = "/operator/trips";
+        } else if (profile.role === "USER") {
+          const redirect = new URLSearchParams(window.location.search).get("redirect");
+          const redirectUrl = redirect
+            ? new URL(redirect, window.location.origin)
+            : null;
+          if (redirectUrl && redirectUrl.origin !== window.location.origin) {
+            throw new Error("Đường dẫn chuyển hướng không hợp lệ.");
+          }
+          destination = redirectUrl
+            ? `${redirectUrl.pathname}${redirectUrl.search}${redirectUrl.hash}`
+            : "/";
+        } else {
+          throw new Error("Tài khoản không có quyền truy cập hợp lệ.");
+        }
+
+        window.location.assign(destination);
       }
     } catch (error) {
       setErrorMessage(
@@ -202,12 +220,14 @@ export default function LoginPage() {
             <div className="flex gap-2">
               <Link
                 href="/operator/trips"
+                prefetch={false}
                 className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-on-primary font-semibold"
               >
                 Demo Nhà Xe
               </Link>
               <Link
                 href="/admin/dashboard"
+                prefetch={false}
                 className="px-2.5 py-1 rounded bg-secondary-container/20 hover:bg-secondary-container/30 text-secondary-container font-semibold"
               >
                 Demo Admin

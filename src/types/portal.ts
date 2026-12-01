@@ -1,11 +1,22 @@
 // src/types/portal.ts
 
+import type { BookingStatus } from "./booking";
+import type { CoachType } from "./home";
+
+export type OperatorTripStatus =
+  | "BOARDING"
+  | "ON_ROUTE"
+  | "SCHEDULED"
+  | "COMPLETED"
+  | "CANCELLED";
+
 export interface OperatorTripRow {
   id: string;
   trip_code: string;
   route_name: string;
   departure_station: string;
   destination_station: string;
+  departure_date: string;
   departure_time: string;
   arrival_time: string;
   license_plate: string;
@@ -14,19 +25,46 @@ export interface OperatorTripRow {
   booked_seats: number;
   total_seats: number;
   ticket_price: number;
-  status: "BOARDING" | "ON_ROUTE" | "SCHEDULED" | "COMPLETED" | "CANCELLED";
+  status: OperatorTripStatus;
 }
 
-export interface ManifestPassengerRow {
+export interface OperatorTripCreationRoute {
+  id: string;
+  departure_province: string;
+  destination_province: string;
+  estimated_duration_minutes: number;
+  base_price: number;
+}
+
+export interface OperatorTripCreationCoach {
+  id: string;
+  license_plate: string;
+  coach_type: CoachType;
+}
+
+export interface OperatorDashboardStats {
+  todayTrips: number;
+  boardingTrips: number;
+  bookedSeats: number;
+  totalSeats: number;
+  checkedInPassengers: number;
+  validTicketPassengers: number;
+  cashRevenueToday: number;
+}
+
+export interface OperatorBookingConfirmation {
   booking_id: string;
   booking_code: string;
-  seat_code: string;
+  trip_code: string;
+  route_name: string;
+  departure_time: string;
+  seat_codes: string[];
   customer_name: string;
   customer_phone: string;
   pickup_point: string;
   dropoff_point: string;
-  payment_status: "PAID" | "PENDING" | "CANCELLED_UNPAID";
-  checkin_status: "CHECKED_IN" | "WAITING";
+  total_amount: number;
+  status: BookingStatus;
 }
 
 export interface AdminOperatorRow {
@@ -34,13 +72,13 @@ export interface AdminOperatorRow {
   code: string;
   name: string;
   hotline: string;
-  active_routes_count: number;
-  total_coaches: number;
-  monthly_tickets: number;
+  routes_count: number;
+  active_coaches_count: number;
+  confirmed_tickets: number;
   gmv_vnd: number;
-  commission_rate: number;
-  on_time_rate: number;
-  status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED";
+  total_bookings: number;
+  confirmed_bookings: number;
+  status: "ACTIVE" | "INACTIVE" | "PENDING_APPROVAL" | "SUSPENDED";
 }
 
 export interface AdminPayoutRow {

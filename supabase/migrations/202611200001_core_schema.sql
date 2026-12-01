@@ -113,6 +113,15 @@ create table if not exists public.bookings (
   created_at timestamptz not null default now()
 );
 
+create index if not exists bookings_user_id_created_at_idx
+  on public.bookings (user_id, created_at desc);
+
+create index if not exists bookings_customer_email_created_at_idx
+  on public.bookings (customer_email, created_at desc);
+
+create index if not exists bookings_created_at_idx
+  on public.bookings (created_at);
+
 create table if not exists public.booking_seats (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null references public.bookings(id) on delete cascade,
@@ -124,6 +133,9 @@ create table if not exists public.booking_seats (
 
 create unique index if not exists booking_seats_trip_seat_unique
   on public.booking_seats (trip_id, seat_code);
+
+create index if not exists booking_seats_booking_id_idx
+  on public.booking_seats (booking_id);
 
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
@@ -182,6 +194,33 @@ create policy "public read routes" on public.routes for select using (true);
 create policy "public read route_stops" on public.route_stops for select using (true);
 create policy "public read coaches" on public.coaches for select using (status = 'ACTIVE');
 create policy "public read trips" on public.trips for select using (status <> 'CANCELLED');
+drop policy if exists "operators read own trips" on public.trips;
+create policy "operators read own trips" on public.trips
+  for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.routes r
+      join public.users u on u.operator_id = r.operator_id
+      where r.id = trips.route_id
+        and u.id = auth.uid()
+        and u.role = 'OPERATOR'
+    )
+  );
+drop policy if exists "customers read booked trips" on public.trips;
+create policy "customers read booked trips" on public.trips
+  for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.bookings b
+      where b.trip_id = trips.id
+        and (
+          b.user_id = auth.uid()
+          or b.customer_email = coalesce(auth.jwt() ->> 'email', '')
+        )
+    )
+  );
 create policy "public read testimonials" on public.testimonials for select using (true);
 
 drop policy if exists "customer read own bookings" on public.bookings;

@@ -183,7 +183,7 @@ export default function ElectronicTicketClient({
           </div>
         </div>
 
-        <div className="flex justify-between items-center pt-2">
+        <div className="flex justify-start items-center pt-2">
           <Link
             href="/"
             className="text-sm font-bold text-primary-container hover:underline flex items-center gap-1"
@@ -192,12 +192,6 @@ export default function ElectronicTicketClient({
               arrow_back
             </span>
             Về trang chủ
-          </Link>
-          <Link
-            href="/operator/seat-manifest"
-            className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary text-xs font-bold"
-          >
-            Mở màn hình Nhà xe quét QR Check-in ➔
           </Link>
         </div>
       </div>
